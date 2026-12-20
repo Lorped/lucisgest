@@ -1,11 +1,15 @@
 import { Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatButtonModule } from '@angular/material/button';
 import { Router } from '@angular/router';
 import { AuthService } from '../auth.service';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, MatIconModule, MatFormFieldModule, MatInputModule, MatButtonModule],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
@@ -22,6 +26,19 @@ export class Login {
   constructor() {
     afterNextRender(() => this.pageTitle().nativeElement.focus());
   }
+
+  protected hide = true;
+
+  togglePasswordVisibility(event?: Event): void {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    this.hide = !this.hide;
+  }
+
+  
+  
 
   protected async submit(): Promise<void> {
     if (this.form.invalid || this.pending()) return;

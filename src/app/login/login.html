@@ -4,10 +4,18 @@
     <h1 id="login-title" #pageTitle tabindex="-1">Accesso gestionale</h1>
     <p>Inserisci le tue credenziali per accedere.</p>
     <form [formGroup]="form" (ngSubmit)="submit()">
-      <label for="userid">Utente</label>
-      <input id="userid" formControlName="userid" autocomplete="username" required>
-      <label for="password">Password</label>
-      <input id="password" type="password" formControlName="password" autocomplete="current-password" required>
+      
+      <mat-form-field>
+        <mat-label for="userid">Utente</mat-label>
+        <input matInput id="userid" formControlName="userid" autocomplete="username" required>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label for="password">Password</mat-label>
+        <input matInput id="password" [type]="hide ? 'password' : 'text'" formControlName="password" autocomplete="current-password" required>
+        <button mat-icon-button matSuffix type="button" (click)="togglePasswordVisibility($event)" aria-label="Mostra password" [attr.aria-pressed]="!hide">
+          <mat-icon >{{hide ? 'visibility_off' : 'visibility'}}</mat-icon>
+        </button>
+      </mat-form-field>
       @if (auth.error()) {
         <p class="error" role="alert">{{ auth.error() }}</p>
       }
