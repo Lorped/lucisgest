@@ -1,0 +1,23 @@
+<header>
+  <strong>Lucisgest</strong>
+  <div class="session">
+    <span>{{ auth.user()?.userid }}</span>
+    <button type="button" (click)="logout()" [disabled]="pending()">Esci</button>
+  </div>
+</header>
+<main>
+  <section class="card" aria-labelledby="menu-title">
+    <h1 id="menu-title" #pageTitle tabindex="-1">Benvenuto in Lucisgest</h1>
+    <p>Seleziona un'operazione gestionale.</p>
+    @if (auth.error()) {
+      <p class="error" role="alert">{{ auth.error() }}</p>
+    }
+    <nav aria-label="Menu gestionale">
+      <ul>
+        <li><span>Gestione eventi</span><small>In preparazione</small></li>
+        <li><span>Gestione campi</span><small>In preparazione</small></li>
+        <li><span>Gestione utenti</span><small>In preparazione</small></li>
+      </ul>
+    </nav>
+  </section>
+</main>

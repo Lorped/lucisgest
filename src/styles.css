@@ -1,1 +1,4 @@
-/* You can add global styles to this file, and also import other style files */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; background: #f3f5f8; color: #17243b; }
+button, input { font: inherit; }
+button:focus-visible, input:focus-visible, h1:focus-visible { outline: 3px solid #185abc; outline-offset: 3px; }

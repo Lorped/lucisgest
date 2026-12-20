@@ -1,0 +1,19 @@
+<main class="login">
+  <section class="card" aria-labelledby="login-title">
+    <p class="brand">LUCISGEST</p>
+    <h1 id="login-title" #pageTitle tabindex="-1">Accesso gestionale</h1>
+    <p>Inserisci le tue credenziali per accedere.</p>
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <label for="userid">Utente</label>
+      <input id="userid" formControlName="userid" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" formControlName="password" autocomplete="current-password" required>
+      @if (auth.error()) {
+        <p class="error" role="alert">{{ auth.error() }}</p>
+      }
+      <button type="submit" [disabled]="form.invalid || pending()">
+        {{ pending() ? 'Accesso in corso…' : 'Accedi' }}
+      </button>
+    </form>
+  </section>
+</main>
