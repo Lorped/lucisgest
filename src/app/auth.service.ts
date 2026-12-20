@@ -38,9 +38,14 @@ export class AuthService {
       this.user.set(response.user);
       return true;
     } catch (error) {
-      this.error.set(error instanceof HttpErrorResponse && error.status === 401
-        ? 'Utente o password non validi.'
-        : 'Accesso non disponibile. Riprova più tardi.');
+      if (error instanceof HttpErrorResponse && error.status === 401) {
+        this.error.set('Utente o password non validi.');
+      } else if (error instanceof HttpErrorResponse && error.status === 403
+        && error.error?.code === 'EVENTO_ONHOLD') {
+        this.error.set("L'evento associato è in sospeso (on hold). Accesso non consentito.");
+      } else {
+        this.error.set('Accesso non disponibile. Riprova più tardi.');
+      }
       return false;
     }
   }

@@ -1,9 +1,10 @@
 import { Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 
 @Component({
   selector: 'app-gestione',
+  imports: [RouterLink],
   templateUrl: './gestione.html',
   styleUrl: './gestione.css',
 })

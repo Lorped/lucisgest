@@ -9,6 +9,16 @@ export const routes: Routes = [
     loadComponent: () => import('./login/login').then((m) => m.Login),
   },
   {
+    path: 'creaevento',
+    canActivate: [async () => {
+      const auth = inject(AuthService);
+      const router = inject(Router);
+      if (!await auth.restoreSession()) return router.createUrlTree(['/login']);
+      return auth.user()?.ruolo === 'amministratore' ? true : router.createUrlTree(['/gestione']);
+    }],
+    loadComponent: () => import('./creaevento/creaevento').then((m) => m.Creaevento),
+  },
+  {
     path: 'gestione',
     canActivate: [async () => {
       const auth = inject(AuthService);

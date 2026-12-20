@@ -39,6 +39,17 @@ describe('AuthService', () => {
     expect(service.error()).toContain('non disponibile');
   });
 
+  it('reports a suspended event without logging the manager in', async () => {
+    const result = service.login('gestore', 'password');
+    http.expectOne('/lucisgest-api/auth.php').flush(
+      { code: 'EVENTO_ONHOLD' },
+      { status: 403, statusText: 'Forbidden' },
+    );
+    expect(await result).toBe(false);
+    expect(service.user()).toBeNull();
+    expect(service.error()).toContain('evento associato è in sospeso');
+  });
+
   it('restores a session and clears it when it has expired', async () => {
     const restored = service.restoreSession();
     http.expectOne('/lucisgest-api/auth.php').flush({ user });
