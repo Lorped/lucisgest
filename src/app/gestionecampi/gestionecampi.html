@@ -1,0 +1,153 @@
+<header>
+  <strong>LUCISGEST</strong>
+  <a routerLink="/gestione">Torna al menu</a>
+</header>
+<main>
+  <h1 #pageTitle tabindex="-1">Gestione campi</h1>
+  @if (isAdmin()) {
+    <section aria-labelledby="event-title">
+      <h2 id="event-title">Seleziona evento</h2>
+      @if (eventsLoaded()) {
+        @if (eventi().length === 0) {
+          <p>Nessun evento disponibile.</p>
+        } @else {
+          <label for="selected-event">Evento</label>
+          <select id="selected-event" [value]="selectedEventId() ?? ''" (change)="changeEvent($event)"
+            [disabled]="pending() || hasPendingChanges()" aria-describedby="event-help">
+            <option value="">Seleziona un evento</option>
+            @for (item of eventi(); track item.id) {
+              <option [value]="item.id">{{ item.nome }}</option>
+            }
+          </select>
+          <small id="event-help" aria-live="polite">
+            @if (hasPendingChanges()) {
+              Salva o annulla tutte le modifiche prima di cambiare evento.
+            } @else {
+              Seleziona un evento per gestirne i campi.
+            }
+          </small>
+        }
+      }
+    </section>
+  }
+  @if (evento()) {
+    <p>Evento: <strong>{{ evento() }}</strong></p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+    @if (isAdmin() && !eventsLoaded()) {
+      <button type="button" (click)="loadEvents()" [disabled]="pending()">Ricarica eventi</button>
+    } @else if (!isAdmin() || selectedEventId() !== null) {
+      <button type="button" (click)="load()" [disabled]="pending()">Ricarica campi</button>
+    }
+  }
+  @if (message()) {
+    <p class="success" role="status">{{ message() }}</p>
+  }
+  @if (loaded()) {
+    @if (bloccato()) {
+      <p>La configurazione dei campi è bloccata: non puoi aggiungere nuovi campi.</p>
+    } @else {
+      <section aria-labelledby="create-title">
+        <h2 id="create-title">Nuovo campo</h2>
+        <form [formGroup]="form" (ngSubmit)="create()">
+          <fieldset class="create-fields" [disabled]="pending()" aria-labelledby="create-title">
+          <label for="nome">Nome del campo</label>
+          <input id="nome" formControlName="nome" maxlength="100" required>
+          <label for="tipo">Tipo</label>
+          <select id="tipo" formControlName="tipo">
+            <option value="N">Numerico</option>
+            <option value="L">Lista</option>
+            <option value="A">Attributo (sì/no)</option>
+          </select>
+          @if (tipo() === 'N') {
+            <label for="minimo">Valore minimo</label>
+            <input id="minimo" formControlName="minimo" inputmode="numeric" aria-required="true" aria-describedby="limiti-help">
+            <label for="massimo">Valore massimo</label>
+            <input id="massimo" formControlName="massimo" inputmode="numeric" aria-required="true" aria-describedby="limiti-help">
+            <small id="limiti-help">Inserisci numeri interi da 0 a 2147483647. Il minimo deve essere inferiore al massimo.</small>
+          } @else if (tipo() === 'L') {
+            <label for="opzioni">Valori della lista</label>
+            <textarea id="opzioni" formControlName="opzioni" rows="5" aria-required="true" aria-describedby="opzioni-help"></textarea>
+            <small id="opzioni-help">Inserisci un valore per riga, senza righe vuote (massimo 150 caratteri per valore).</small>
+          } @else {
+            <p>L'attributo comparirà sulla scheda solo se impostato su sì.</p>
+          }
+          <button type="submit" [disabled]="form.invalid || pending()">Crea campo</button>
+          @if (createHasChanges()) {
+            <button type="button" (click)="cancelCreate()">Annulla inserimento</button>
+          }
+          </fieldset>
+        </form>
+      </section>
+    }
+    <section aria-labelledby="fields-title">
+      <h2 id="fields-title" tabindex="-1">Campi dell'evento</h2>
+      @if (campi().length === 0) {
+        <p>Nessun campo definito.</p>
+      } @else {
+        <ul>
+          @for (campo of campi(); track campo.id) {
+            <li>
+              <div class="field-row">
+                <div class="field-description">
+                  <strong>{{ campo.nome }}</strong> —
+                  @switch (campo.tipo) {
+                    @case ('N') { Numerico: da {{ campo.minimo }} a {{ campo.massimo }} }
+                    @case ('L') { Lista: {{ campo.opzioni.join(', ') }} }
+                    @case ('A') { Attributo (sì/no) }
+                  }
+                </div>
+                <div class="actions">
+                  <button type="button" [id]="'edit-' + campo.id" [disabled]="pending() || (isAdmin() && editHasChanges())"
+                    [attr.aria-label]="'Modifica ' + campo.nome" (click)="startEdit(campo)">Modifica</button>
+                  <button type="button" [disabled]="pending()"
+                    [attr.aria-label]="'Elimina ' + campo.nome" (click)="remove(campo)">Elimina</button>
+                </div>
+              </div>
+              @if (editing()?.id === campo.id) {
+                <form [formGroup]="editForm" (ngSubmit)="update()" [attr.aria-label]="'Modifica ' + campo.nome">
+                  <fieldset [disabled]="pending()">
+                    <legend>Modifica {{ campo.nome }}</legend>
+                    <label [for]="'edit-nome-' + campo.id">Nome del campo</label>
+                    <input #editName [id]="'edit-nome-' + campo.id" formControlName="nome" maxlength="100" required>
+                    @if (campo.tipo === 'N') {
+                      <label [for]="'edit-minimo-' + campo.id">Valore minimo</label>
+                      <input [id]="'edit-minimo-' + campo.id" formControlName="minimo" inputmode="numeric"
+                        aria-required="true" [attr.aria-describedby]="'edit-limiti-help-' + campo.id">
+                      <label [for]="'edit-massimo-' + campo.id">Valore massimo</label>
+                      <input [id]="'edit-massimo-' + campo.id" formControlName="massimo" inputmode="numeric"
+                        aria-required="true" [attr.aria-describedby]="'edit-limiti-help-' + campo.id">
+                      <small [id]="'edit-limiti-help-' + campo.id">Inserisci numeri interi da 0 a 2147483647. Il minimo deve essere inferiore al massimo.</small>
+                    } @else if (campo.tipo === 'L') {
+                      <div class="edit-options" role="group" [attr.aria-labelledby]="'edit-options-title-' + campo.id">
+                        <strong [id]="'edit-options-title-' + campo.id">Valori della lista</strong>
+                        <small>Inserisci almeno un valore, di massimo 150 caratteri. I valori usati nelle schede non possono essere rimossi.</small>
+                        @for (option of editForm.controls.opzioni.controls; track option; let i = $index) {
+                          <label [for]="'edit-option-' + campo.id + '-' + i">Valore {{ i + 1 }}</label>
+                          <div class="option-row">
+                            <input [id]="'edit-option-' + campo.id + '-' + i" [formControl]="option.controls.etichetta" maxlength="150" required>
+                            <button type="button" [disabled]="option.controls.utilizzi.value > 0"
+                              [attr.aria-label]="'Rimuovi valore ' + (i + 1)" (click)="removeOption(campo, i)">Rimuovi</button>
+                          </div>
+                          @if (option.controls.utilizzi.value > 0) {
+                            <small>Schede che utilizzano questo valore: {{ option.controls.utilizzi.value }}.</small>
+                          }
+                        }
+                        <button type="button" [id]="'add-option-' + campo.id" (click)="addOption(campo)">Aggiungi valore</button>
+                      </div>
+                    }
+                    <div class="actions">
+                      <button type="submit" [disabled]="editForm.invalid || pending()">Salva modifiche</button>
+                      <button type="button" (click)="cancelEdit()">Annulla</button>
+                    </div>
+                  </fieldset>
+                </form>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</main>
