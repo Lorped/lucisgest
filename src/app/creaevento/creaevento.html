@@ -14,18 +14,22 @@
   <section aria-labelledby="create-title">
     <h2 id="create-title">Nuovo evento</h2>
     <form [formGroup]="form" (ngSubmit)="create()">
-      <label for="nome">Nome evento</label>
-      <input id="nome" formControlName="nome" maxlength="150" required>
-      <label for="gestore">Nome utente del gestore</label>
-      <input id="gestore" formControlName="gestore" maxlength="100" autocomplete="off" aria-describedby="gestore-help">
+      <mat-form-field>
+        <mat-label for="nome">Nome evento</mat-label>
+        <input matInput id="nome" formControlName="nome" maxlength="150" required>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label for="gestore">Nome utente del gestore</mat-label>
+        <input matInput id="gestore" formControlName="gestore" maxlength="100" autocomplete="off" aria-describedby="gestore-help">
+      </mat-form-field>
       <small id="gestore-help">Puoi modificarlo. Se lasciato invariato o vuoto, sarà generato dal numero effettivo dell'evento.</small>
-      <label for="password">Password del gestore</label>
-      <div class="password-field">
-        <input id="password" [type]="showCreatePassword() ? 'text' : 'password'" formControlName="password" maxlength="72" autocomplete="new-password" required aria-describedby="password-help">
-        <button type="button" (click)="togglePasswordVisibility('create')" aria-label="Mostra password del gestore" aria-controls="password" [attr.aria-pressed]="showCreatePassword()">
-          <mat-icon aria-hidden="true">{{ showCreatePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+      <mat-form-field>
+        <mat-label for="password">Password del gestore</mat-label>
+        <input matInput id="password" [type]="showCreatePassword() ? 'text' : 'password'" formControlName="password" maxlength="72" autocomplete="new-password" required aria-describedby="password-help">
+        <button mat-icon-button matSuffix type="button" (click)="togglePasswordVisibility('create')" aria-label="Mostra password del gestore" aria-controls="password" [attr.aria-pressed]="showCreatePassword()">
+          <mat-icon>{{ showCreatePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
         </button>
-      </div>
+      </mat-form-field>
       <small id="password-help">Massimo 72 byte; alcuni caratteri occupano più di un byte.</small>
       <button type="submit" [disabled]="form.invalid || pending()">Crea evento</button>
     </form>
@@ -49,20 +53,21 @@
       </ul>
       <h3>Reimposta password del gestore</h3>
       <form [formGroup]="passwordForm" (ngSubmit)="resetPassword()">
-        <label for="evento">Evento e gestore</label>
-        <select id="evento" formControlName="id" required>
-          <option [ngValue]="null">Seleziona un evento</option>
-          @for (evento of eventi(); track evento.id) {
-            <option [ngValue]="evento.id">{{ evento.nome }} — {{ evento.gestore }}</option>
-          }
-        </select>
-        <label for="new-password">Nuova password</label>
-        <div class="password-field">
-          <input id="new-password" [type]="showResetPassword() ? 'text' : 'password'" formControlName="password" maxlength="72" autocomplete="new-password" required aria-describedby="password-help">
-          <button type="button" (click)="togglePasswordVisibility('reset')" aria-label="Mostra nuova password" aria-controls="new-password" [attr.aria-pressed]="showResetPassword()">
-            <mat-icon aria-hidden="true">{{ showResetPassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+        <mat-form-field>
+          <mat-label for="evento">Evento e gestore</mat-label>
+          <mat-select id="evento" formControlName="id" required placeholder="Seleziona un evento">
+            @for (evento of eventi(); track evento.id) {
+              <mat-option [value]="evento.id">{{ evento.nome }} — {{ evento.gestore }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label for="new-password">Nuova password</mat-label>
+          <input matInput id="new-password" [type]="showResetPassword() ? 'text' : 'password'" formControlName="password" maxlength="72" autocomplete="new-password" required aria-describedby="password-help">
+          <button mat-icon-button matSuffix type="button" (click)="togglePasswordVisibility('reset')" aria-label="Mostra nuova password" aria-controls="new-password" [attr.aria-pressed]="showResetPassword()">
+            <mat-icon>{{ showResetPassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
           </button>
-        </div>
+        </mat-form-field>
         <button type="submit" [disabled]="passwordForm.invalid || pending()">Reimposta password</button>
       </form>
     }

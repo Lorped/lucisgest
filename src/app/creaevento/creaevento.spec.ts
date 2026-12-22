@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { MatSelect } from '@angular/material/select';
 import { provideRouter } from '@angular/router';
 import { Creaevento } from './creaevento';
 
@@ -114,9 +116,8 @@ describe('Creaevento', () => {
     fixture.detectChanges();
     expect(toggle.getAttribute('aria-checked')).toBe('true');
 
-    const select = root.querySelector<HTMLSelectElement>('#evento')!;
-    select.selectedIndex = 1;
-    select.dispatchEvent(new Event('change'));
+    const select = fixture.debugElement.query(By.directive(MatSelect)).componentInstance as MatSelect;
+    select.value = 7;
     input(root.querySelector<HTMLInputElement>('#new-password')!, 'nuova');
     root.querySelectorAll<HTMLFormElement>('form')[1].dispatchEvent(new Event('submit'));
     request = http.expectOne('/lucisgest-api/eventi.php');
