@@ -8,7 +8,8 @@ L'API PHP si trova in `../www/api` e usa la connessione MySQL configurata in
 Per avviare Angular, dalla directory `lucisgest` eseguire `npm start`.
 Il server Angular inoltra `/lucisgest-api` al server web attraverso `proxy.conf.json`.
 In produzione pubblicare Angular e l'API sulla stessa origine HTTPS, mantenendo
-`/lucisgest-api/auth.php`, `/lucisgest-api/eventi.php` e `/lucisgest-api/campi.php` disponibili e proteggendo le API gestionali con controlli
+`/lucisgest-api/auth.php`, `/lucisgest-api/eventi.php`, `/lucisgest-api/campi.php`
+e `/lucisgest-api/oggetti.php` disponibili e proteggendo le API gestionali con controlli
 di sessione e autorizzazione lato server. Configurare anche limiti ai tentativi
 di accesso sul server.
 
@@ -35,6 +36,12 @@ richiede conferma e aggiorna il testo visualizzato nelle schede collegate.
 Gli amministratori accedono alla stessa gestione scegliendo esplicitamente
 un evento; possono cambiarlo solo dopo aver salvato o annullato le modifiche
 ai campi in corso.
+
+La gestione oggetti permette ai gestori di vedere, creare ed eliminare gli
+oggetti del proprio evento; gli amministratori devono prima selezionare un
+evento. Nome e descrizione sono obbligatori. Il server genera un barcode
+numerico univoco di 12 cifre; l'eliminazione, previa conferma, rimuove anche
+le eventuali opzioni associate all'oggetto.
 
 L'API richiede che `evento` contenga `id_gestore` (chiave esterna verso
 `utente.id_utente`, univoca) e `status` (`attivo` o `onhold`), come nello schema

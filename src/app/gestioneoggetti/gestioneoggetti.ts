@@ -1,0 +1,186 @@
+import { DOCUMENT } from '@angular/common';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { AuthService } from '../auth.service';
+
+interface Evento {
+  id: number;
+  nome: string;
+}
+
+interface Oggetto {
+  id: number;
+  barcode: string;
+  nome: string;
+  descrizione: string;
+}
+
+@Component({
+  selector: 'app-gestioneoggetti',
+  imports: [ReactiveFormsModule, RouterLink],
+  templateUrl: './gestioneoggetti.html',
+  styleUrl: './gestioneoggetti.css',
+})
+export class Gestioneoggetti {
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private readonly pageTitle = viewChild.required<ElementRef<HTMLHeadingElement>>('pageTitle');
+  protected readonly isAdmin = computed(() => this.auth.user()?.ruolo === 'amministratore');
+  protected readonly eventi = signal<Evento[]>([]);
+  protected readonly eventsLoaded = signal(false);
+  protected readonly selectedEventId = signal<number | null>(null);
+  protected readonly evento = signal('');
+  protected readonly oggetti = signal<Oggetto[]>([]);
+  protected readonly loaded = signal(false);
+  protected readonly pending = signal(false);
+  protected readonly error = signal('');
+  protected readonly message = signal('');
+  protected readonly form = new FormGroup({
+    nome: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(1024), (control) => control.value.trim() ? null : { blank: true }],
+    }),
+    descrizione: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(16000), (control) => control.value.trim() ? null : { blank: true }],
+    }),
+  });
+  private readonly formValues = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  protected readonly hasChanges = computed(() => {
+    const values = this.formValues();
+    return !!(values.nome || values.descrizione);
+  });
+
+  constructor() {
+    afterNextRender(() => this.pageTitle().nativeElement.focus());
+    if (this.isAdmin()) void this.loadEvents();
+    else void this.load();
+  }
+
+  protected async loadEvents(): Promise<void> {
+    this.pending.set(true);
+    this.error.set('');
+    try {
+      const response = await firstValueFrom(this.http.get<{ eventi: Evento[] }>('/lucisgest-api/eventi.php'));
+      this.eventi.set(response.eventi);
+      this.eventsLoaded.set(true);
+    } catch (error) {
+      this.showError(error);
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected changeEvent(event: Event): void {
+    const select = event.target;
+    if (!(select instanceof HTMLSelectElement)) return;
+    if (this.pending() || this.hasChanges()) {
+      select.value = String(this.selectedEventId() ?? '');
+      return;
+    }
+    const id = select.value === '' ? null : Number(select.value);
+    if (id !== null && !this.eventi().some((item) => Number(item.id) === id)) {
+      select.value = String(this.selectedEventId() ?? '');
+      this.error.set('Evento non valido.');
+      return;
+    }
+    this.selectedEventId.set(id);
+    this.evento.set('');
+    this.oggetti.set([]);
+    this.loaded.set(false);
+    this.error.set('');
+    this.message.set('');
+    if (id !== null) void this.load();
+  }
+
+  protected async load(): Promise<void> {
+    const id = this.selectedEventId();
+    if (this.isAdmin() && id === null) {
+      this.error.set('Seleziona un evento.');
+      return;
+    }
+    this.pending.set(true);
+    this.error.set('');
+    try {
+      const response = await firstValueFrom(this.http.get<{ evento: string; oggetti: Oggetto[] }>(
+        '/lucisgest-api/oggetti.php', { params: this.isAdmin() && id !== null ? { id_evento: id } : {} },
+      ));
+      this.evento.set(response.evento);
+      this.oggetti.set(response.oggetti);
+      this.loaded.set(true);
+    } catch (error) {
+      this.showError(error);
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected async create(): Promise<void> {
+    if (this.pending() || !this.loaded() || this.form.invalid) return;
+    this.pending.set(true);
+    this.error.set('');
+    this.message.set('');
+    const values = this.form.getRawValue();
+    try {
+      await firstValueFrom(this.http.post('/lucisgest-api/oggetti.php', {
+        ...this.eventSelection(), nome: values.nome.trim(), descrizione: values.descrizione.trim(),
+      }));
+      this.form.reset();
+      this.message.set('Oggetto creato.');
+      await this.load();
+    } catch (error) {
+      this.showError(error);
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected cancelCreate(): void {
+    this.form.reset();
+    this.focusAfterRender('nome');
+  }
+
+  protected async remove(oggetto: Oggetto): Promise<void> {
+    if (this.pending() || !window.confirm(
+      `Eliminare l'oggetto "${oggetto.nome}"? Saranno eliminate anche le eventuali opzioni associate.`,
+    )) return;
+    this.pending.set(true);
+    this.error.set('');
+    this.message.set('');
+    try {
+      await firstValueFrom(this.http.post('/lucisgest-api/oggetti.php', {
+        action: 'delete', id: oggetto.id, ...this.eventSelection(),
+      }));
+      this.message.set('Oggetto eliminato.');
+      await this.load();
+      this.focusAfterRender('objects-title');
+    } catch (error) {
+      this.showError(error);
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  private eventSelection(): { id_evento: number | null } | Record<string, never> {
+    return this.isAdmin() ? { id_evento: this.selectedEventId() } : {};
+  }
+
+  private focusAfterRender(id: string): void {
+    afterNextRender(() => this.document.getElementById(id)?.focus(), { injector: this.injector });
+  }
+
+  private showError(error: unknown): void {
+    if (error instanceof HttpErrorResponse && [400, 403, 404, 409, 503].includes(error.status)
+      && typeof error.error?.error === 'string') {
+      this.error.set(error.error.error);
+    } else {
+      this.error.set('Operazione non disponibile. Verifica la sessione e riprova.');
+    }
+  }
+}

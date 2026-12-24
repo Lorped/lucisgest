@@ -1,0 +1,99 @@
+<header>
+  <strong>LUCISGEST</strong>
+  <a routerLink="/gestione">Torna al menu</a>
+</header>
+<main>
+  <h1 #pageTitle tabindex="-1">Gestione oggetti</h1>
+  @if (isAdmin()) {
+    <section aria-labelledby="event-title">
+      <h2 id="event-title">Seleziona evento</h2>
+      @if (eventsLoaded()) {
+        @if (eventi().length === 0) {
+          <p>Nessun evento disponibile.</p>
+        } @else {
+          <label for="selected-event">Evento</label>
+          <select id="selected-event" [value]="selectedEventId() ?? ''" (change)="changeEvent($event)"
+            [disabled]="pending() || hasChanges()" aria-describedby="event-help">
+            <option value="">Seleziona un evento</option>
+            @for (item of eventi(); track item.id) {
+              <option [value]="item.id">{{ item.nome }}</option>
+            }
+          </select>
+          <small id="event-help">
+            @if (hasChanges()) {
+              Aggiungi l'oggetto o annulla l'inserimento prima di cambiare evento.
+            } @else {
+              Seleziona un evento per gestirne gli oggetti.
+            }
+          </small>
+        }
+      }
+    </section>
+  }
+  @if (evento()) {
+    <p>Evento: <strong>{{ evento() }}</strong></p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+    @if (isAdmin() && !eventsLoaded()) {
+      <button type="button" (click)="loadEvents()" [disabled]="pending()">Ricarica eventi</button>
+    } @else if (!isAdmin() || selectedEventId() !== null) {
+      <button type="button" (click)="load()" [disabled]="pending()">Ricarica oggetti</button>
+    }
+  }
+  @if (message()) {
+    <p class="success" role="status">{{ message() }}</p>
+  }
+  @if (loaded()) {
+    <section aria-labelledby="create-title">
+      <h2 id="create-title">Nuovo oggetto</h2>
+      <form [formGroup]="form" (ngSubmit)="create()">
+        <fieldset [disabled]="pending()">
+          <div class="create-fields">
+            <div>
+              <label for="nome">Nome oggetto</label>
+              <input id="nome" formControlName="nome" maxlength="1024" required>
+            </div>
+            <div>
+              <label for="descrizione">Descrizione</label>
+              <textarea id="descrizione" formControlName="descrizione" rows="3" maxlength="16000" required></textarea>
+            </div>
+          </div>
+          <p>Il barcode viene generato automaticamente.</p>
+          <div class="actions">
+            <button type="submit" [disabled]="form.invalid || pending()">Aggiungi</button>
+            @if (hasChanges()) {
+              <button type="button" (click)="cancelCreate()">Annulla inserimento</button>
+            }
+          </div>
+        </fieldset>
+      </form>
+    </section>
+    <section aria-labelledby="objects-title">
+      <h2 id="objects-title" tabindex="-1">Oggetti dell'evento</h2>
+      @if (oggetti().length === 0) {
+        <p>Nessun oggetto definito.</p>
+      } @else {
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr><th scope="col">ID</th><th scope="col">Barcode</th><th scope="col">Nome</th><th scope="col">Descrizione</th><th scope="col">Azioni</th></tr>
+            </thead>
+            <tbody>
+              @for (oggetto of oggetti(); track oggetto.id) {
+                <tr>
+                  <td>{{ oggetto.id }}</td>
+                  <td>{{ oggetto.barcode }}</td>
+                  <td><strong>{{ oggetto.nome }}</strong></td>
+                  <td class="description">{{ oggetto.descrizione }}</td>
+                  <td><button type="button" class="delete" [disabled]="pending()"
+                    [attr.aria-label]="'Elimina ' + oggetto.nome" (click)="remove(oggetto)">Elimina</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</main>
