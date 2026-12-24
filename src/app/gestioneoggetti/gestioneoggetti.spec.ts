@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { AuthService } from '../auth.service';
 import { Gestioneoggetti } from './gestioneoggetti';
 
@@ -49,7 +49,7 @@ describe('Gestioneoggetti', () => {
     request.flush({ id: 7, barcode: '123456789012' });
     await Promise.resolve();
     http.expectOne('/lucisgest-api/oggetti.php').flush({
-      evento: 'Festival', oggetti: [{ id: 7, nome: 'Lanterna', descrizione: 'Una luce', barcode: '123456789012' }],
+      evento: 'Festival', oggetti: [{ id: 7, nome: 'Lanterna', descrizione: 'Una luce', barcode: '123456789012', opzioni: [] }],
     });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -98,7 +98,7 @@ describe('Gestioneoggetti', () => {
     TestBed.inject(AuthService).user.set({ id: 1, userid: 'gestore', ruolo: 'gestore' });
     const fixture = TestBed.createComponent(Gestioneoggetti);
     http.expectOne('/lucisgest-api/oggetti.php').flush({
-      evento: 'Festival', oggetti: [{ id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012' }],
+      evento: 'Festival', oggetti: [{ id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012', opzioni: [] }],
     });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -117,5 +117,75 @@ describe('Gestioneoggetti', () => {
     fixture.detectChanges();
     expect(root.textContent).toContain('Oggetto eliminato.');
     expect(root.querySelector('.delete')).toBeNull();
+  });
+
+  it('apre la gestione dell’oggetto con l’evento selezionato', async () => {
+    TestBed.inject(AuthService).user.set({ id: 2, userid: 'admin', ruolo: 'amministratore' });
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(Gestioneoggetti);
+    http.expectOne('/lucisgest-api/eventi.php').flush({ eventi: [{ id: 4, nome: 'Festival' }] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    setValue(root.querySelector<HTMLSelectElement>('#selected-event')!, '4');
+    http.expectOne('/lucisgest-api/oggetti.php?id_evento=4').flush({
+      evento: 'Festival', oggetti: [{ id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012', opzioni: [] }],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('[aria-label="Gestisci Libro"]')!.click();
+    expect(navigate).toHaveBeenCalledWith(['/modificaoggetto', 7], { queryParams: { id_evento: 4 } });
+  });
+
+  it('ripristina l’evento selezionato al ritorno dalla modifica', async () => {
+    vi.spyOn(TestBed.inject(ActivatedRoute).snapshot.queryParamMap, 'get').mockReturnValue('4');
+    TestBed.inject(AuthService).user.set({ id: 2, userid: 'admin', ruolo: 'amministratore' });
+    const fixture = TestBed.createComponent(Gestioneoggetti);
+    http.expectOne('/lucisgest-api/eventi.php').flush({ eventi: [{ id: 4, nome: 'Festival' }] });
+    await Promise.resolve();
+    http.expectOne('/lucisgest-api/oggetti.php?id_evento=4').flush({ evento: 'Festival', oggetti: [] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector<HTMLSelectElement>('#selected-event')!.value).toBe('4');
+    expect(root.textContent).toContain('Nessun oggetto definito.');
+  });
+
+  it('mostra ogni opzione nella riga successiva al proprio oggetto', async () => {
+    TestBed.inject(AuthService).user.set({ id: 1, userid: 'gestore', ruolo: 'gestore' });
+    const fixture = TestBed.createComponent(Gestioneoggetti);
+    http.expectOne('/lucisgest-api/oggetti.php').flush({
+      evento: 'Festival',
+      oggetti: [
+        {
+          id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012',
+          opzioni: [
+            { id: 1, id_campo: 4, campo: 'Forza', tipo: 'N', valore: 0, testo: 'Apri la porta' },
+            { id: 2, id_campo: 5, campo: 'Coraggioso', tipo: 'A', valore: 1, testo: 'Entra' },
+            { id: 3, id_campo: 6, campo: 'Colore', tipo: 'L', valore: 2, valore_etichetta: 'Blu', testo: 'Scegli' },
+          ],
+        },
+        { id: 8, nome: 'Lanterna', descrizione: 'Una luce', barcode: '123456789013', opzioni: [] },
+      ],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const rows = root.querySelectorAll<HTMLTableRowElement>('tbody tr');
+    expect(rows.length).toBe(5);
+    expect(rows[0].textContent).toContain('Libro');
+    expect(rows[0].querySelectorAll('td').length).toBe(5);
+    expect(rows[1].textContent).toContain('Forza');
+    expect(rows[1].textContent).toContain('Valore: 0');
+    expect(rows[1].textContent).toContain('Apri la porta');
+    expect(rows[2].textContent).toContain('Coraggioso');
+    expect(rows[2].textContent).toContain('Valore: Sì');
+    expect(rows[2].textContent).toContain('Entra');
+    expect(rows[3].textContent).toContain('Colore');
+    expect(rows[3].textContent).toContain('Valore: Blu');
+    expect(rows[3].textContent).toContain('Scegli');
+    expect(rows[4].textContent).toContain('Lanterna');
+    expect(root.querySelectorAll('tbody')[1].querySelectorAll('.option-row').length).toBe(0);
   });
 });

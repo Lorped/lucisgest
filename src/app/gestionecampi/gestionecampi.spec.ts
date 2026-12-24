@@ -186,6 +186,7 @@ describe('Gestionecampi', () => {
       opzioni: [{ id: 1, etichetta: 'Rosso' }, { id: 2, etichetta: 'Blu' }],
       opzioni_originali: [{ id: 1, etichetta: 'Rosso' }, { id: 2, etichetta: 'Blu' }],
     });
+
     request.flush({ ok: true });
     await Promise.resolve();
     http.expectOne('/lucisgest-api/campi.php').flush({ evento: 'Festival', bloccato: false, campi: [{ ...campo, nome: 'Tinta' }] });
@@ -194,6 +195,21 @@ describe('Gestionecampi', () => {
     expect(root.textContent).toContain('Lista: Rosso, Blu');
     expect(confirm).not.toHaveBeenCalled();
     confirm.mockRestore();
+  });
+
+  it('impedisce di rimuovere un valore della lista usato nelle opzioni degli oggetti', async () => {
+    const campo = { id: 8, nome: 'Colore', tipo: 'L', minimo: null, massimo: null, opzioni: ['Rosso', 'Blu'],
+      dettaglio_opzioni: [
+        { id: 1, etichetta: 'Rosso', utilizzi: 0, utilizzi_oggetti: 2 },
+        { id: 2, etichetta: 'Blu', utilizzi: 0, utilizzi_oggetti: 0 },
+      ] };
+    const fixture = await setup(false, [campo]);
+    const root: HTMLElement = fixture.nativeElement;
+    root.querySelector<HTMLButtonElement>('#edit-8')!.click();
+    fixture.detectChanges();
+    const button = root.querySelector<HTMLButtonElement>('[aria-label="Rimuovi valore 1"]')!;
+    expect(button.disabled).toBe(true);
+    expect(root.textContent).toContain('Opzioni degli oggetti che utilizzano questo valore: 2');
   });
 
   it('modifica la lista, impedisce la rimozione dei valori usati e conferma la loro rinomina', async () => {

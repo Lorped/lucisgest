@@ -1,0 +1,159 @@
+<header>
+  <strong>LUCISGEST</strong>
+  <a routerLink="/gestioneoggetti" [queryParams]="eventId !== null ? { id_evento: eventId } : {}">Torna agli oggetti</a>
+</header>
+<main>
+  <h1 #pageTitle tabindex="-1">Modifica oggetto</h1>
+  @if (evento()) {
+    <p>Evento: <strong>{{ evento() }}</strong></p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+    @if (!oggetto()) {
+      <button type="button" (click)="load()" [disabled]="pending()">Riprova</button>
+    }
+  }
+  @if (message()) {
+    <p class="success" role="status">{{ message() }}</p>
+  }
+  @if (oggetto(); as item) {
+    <section aria-labelledby="edit-title">
+      <h2 id="edit-title">Dati oggetto</h2>
+      <p>Barcode: {{ item.barcode }}</p>
+      <form [formGroup]="form" (ngSubmit)="save()" (input)="message.set('')">
+        <fieldset [disabled]="pending()">
+          <label for="nome">Nome oggetto</label>
+          <input id="nome" formControlName="nome" maxlength="1024" required>
+          <label for="descrizione">Descrizione</label>
+          <textarea id="descrizione" formControlName="descrizione" rows="4" maxlength="16000" required></textarea>
+          <button type="submit" [disabled]="form.invalid || pending() || !hasChanges()">Salva modifiche</button>
+        </fieldset>
+      </form>
+    </section>
+    <section aria-labelledby="options-title">
+      <h2 id="options-title" #optionsTitle tabindex="-1">Opzioni oggetto</h2>
+      @if (opzioni().length === 0) {
+        <p>Nessuna opzione definita.</p>
+      } @else {
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr><th scope="col">Campo</th><th scope="col">Valore</th><th scope="col">Testo</th><th scope="col">Azioni</th></tr>
+            </thead>
+            <tbody>
+              @for (opzione of opzioni(); track opzione.id) {
+                <tr>
+                  <td>{{ opzione.campo }}</td>
+                  <td>{{ valoreOpzione(opzione) }}</td>
+                  <td class="option-text">{{ opzione.testo }}</td>
+                  <td>
+                    <button matButton="outlined" type="button" [disabled]="pending()"
+                      [attr.aria-label]="'Elimina opzione ' + opzione.testo + ', ' + opzione.campo + ', valore ' + valoreOpzione(opzione)"
+                      (click)="removeOption(opzione)">Elimina</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <h3>Nuova opzione</h3>
+      @if (campi().length === 0) {
+        <p>Non sono disponibili campi numerici per questo evento.</p>
+      } @else {
+        <form class="option-form" [formGroup]="optionForm" (ngSubmit)="addOption()" (input)="message.set('')">
+          <fieldset class="option-fields" [disabled]="pending()">
+            <mat-form-field>
+              <mat-label>Campo numerico</mat-label>
+              <mat-select formControlName="id_campo" (selectionChange)="updateOptionLimits()" required>
+                @for (campo of campi(); track campo.id) {
+                  <mat-option [value]="campo.id">{{ campo.nome }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Valore</mat-label>
+              <input matInput type="number" formControlName="valore" step="1"
+                [min]="selectedField()?.minimo ?? 0" [max]="selectedField()?.massimo ?? 2147483647" required>
+              @if (selectedField(); as campo) {
+                <mat-hint>Da {{ campo.minimo }} a {{ campo.massimo }}</mat-hint>
+              }
+              @if (selectedField(); as campo) {
+                <mat-error>Inserisci un intero da {{ campo.minimo }} a {{ campo.massimo }}.</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Testo</mat-label>
+              <input matInput formControlName="testo" maxlength="1024" required>
+              <mat-error>Inserisci un testo valido.</mat-error>
+            </mat-form-field>
+            <button matButton="filled" type="submit" [disabled]="pending() || optionForm.invalid || !selectedField()">Aggiungi</button>
+          </fieldset>
+        </form>
+      }
+      <h3>Nuova opzione attributo</h3>
+      @if (attributi().length === 0) {
+        <p>Non sono disponibili attributi sì/no per questo evento.</p>
+      } @else {
+        <form class="attribute-form" [formGroup]="attributeForm" (ngSubmit)="addAttributeOption()" (input)="message.set('')">
+          <fieldset class="attribute-fields" [disabled]="pending()">
+            <mat-form-field>
+              <mat-label>Attributo</mat-label>
+              <mat-select formControlName="id_campo" (selectionChange)="message.set('')" required>
+                @for (attributo of attributi(); track attributo.id) {
+                  <mat-option [value]="attributo.id">{{ attributo.nome }}</mat-option>
+                }
+              </mat-select>
+              <mat-hint>Valido quando l'attributo è impostato su sì.</mat-hint>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Testo</mat-label>
+              <input matInput formControlName="testo" maxlength="1024" required>
+              <mat-error>Inserisci un testo valido.</mat-error>
+            </mat-form-field>
+            <button matButton="filled" type="submit" [disabled]="pending() || attributeForm.invalid || !selectedAttribute()">Aggiungi</button>
+          </fieldset>
+        </form>
+      }
+      <h3>Nuova opzione lista</h3>
+      @if (liste().length === 0) {
+        <p>Non sono disponibili campi lista per questo evento.</p>
+      } @else {
+        <form class="list-form" [formGroup]="listForm" (ngSubmit)="addListOption()" (input)="message.set('')">
+          <fieldset class="option-fields" [disabled]="pending()">
+            <mat-form-field>
+              <mat-label>Campo lista</mat-label>
+              <mat-select formControlName="id_campo" (selectionChange)="changeList()" required>
+                @for (lista of liste(); track lista.id) {
+                  <mat-option [value]="lista.id">{{ lista.nome }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Valore della lista</mat-label>
+              <mat-select formControlName="valore" (selectionChange)="message.set('')" required>
+                @if (selectedList(); as lista) {
+                  @for (valore of lista.valori; track valore.id) {
+                    <mat-option [value]="valore.id">{{ valore.etichetta }}</mat-option>
+                  }
+                }
+              </mat-select>
+              @if (selectedList(); as lista) {
+                @if (lista.valori.length === 0) {
+                  <mat-hint>Nessun valore disponibile.</mat-hint>
+                }
+              }
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Testo</mat-label>
+              <input matInput formControlName="testo" maxlength="1024" required>
+              <mat-error>Inserisci un testo valido.</mat-error>
+            </mat-form-field>
+            <button matButton="filled" type="submit" [disabled]="pending() || listForm.invalid || !selectedListValue()">Aggiungi</button>
+          </fieldset>
+        </form>
+      }
+    </section>
+  }
+  <a class="back" routerLink="/gestioneoggetti" [queryParams]="eventId !== null ? { id_evento: eventId } : {}">Torna alla pagina precedente</a>
+</main>

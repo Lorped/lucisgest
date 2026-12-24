@@ -45,6 +45,14 @@ if ($requestedId !== null) {
     }
     $requestedId = (int) $requestedId;
 }
+$objectId = $_GET['id'] ?? null;
+if ($method === 'GET' && array_key_exists('id', $_GET)) {
+    if (!is_string($objectId) || !preg_match('/^[0-9]{1,10}$/D', $objectId)
+        || $objectId < 1 || $objectId > 2147483647) {
+        respond(400, ['error' => 'Oggetto non valido']);
+    }
+    $objectId = (int) $objectId;
+}
 
 $inTransaction = false;
 try {
@@ -74,23 +82,106 @@ try {
     }
 
     if ($method === 'GET') {
+        if ($objectId !== null) {
+            $statement = $db->prepare('SELECT id_oggetto AS id, barcode, nomeoggetto AS nome, descrizione
+                FROM oggetto WHERE id_oggetto = ? AND id_evento = ?');
+            $statement->bind_param('ii', $objectId, $eventId);
+            $statement->execute();
+            $oggetto = $statement->get_result()->fetch_assoc();
+            if (!$oggetto) respond(404, ['error' => 'Oggetto non trovato']);
+            $oggetto['id'] = (int) $oggetto['id'];
+            $statement = $db->prepare("SELECT id_campo AS id, nome, minimo, massimo FROM campo_evento
+                WHERE id_evento = ? AND tipo = 'N' ORDER BY posizione, id_campo");
+            $statement->bind_param('i', $eventId);
+            $statement->execute();
+            $campi = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+            foreach ($campi as &$campo) {
+                $campo['id'] = (int) $campo['id'];
+                $campo['minimo'] = (int) $campo['minimo'];
+                $campo['massimo'] = (int) $campo['massimo'];
+            }
+            unset($campo);
+            $statement = $db->prepare("SELECT id_campo AS id, nome FROM campo_evento
+                WHERE id_evento = ? AND tipo = 'A' ORDER BY posizione, id_campo");
+            $statement->bind_param('i', $eventId);
+            $statement->execute();
+            $attributi = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+            foreach ($attributi as &$attributo) $attributo['id'] = (int) $attributo['id'];
+            unset($attributo);
+            $statement = $db->prepare("SELECT c.id_campo, c.nome, l.id_opzione, l.etichetta
+                FROM campo_evento c LEFT JOIN opzione_campo l ON l.id_campo = c.id_campo
+                WHERE c.id_evento = ? AND c.tipo = 'L'
+                ORDER BY c.posizione, c.id_campo, l.posizione, l.id_opzione");
+            $statement->bind_param('i', $eventId);
+            $statement->execute();
+            $liste = [];
+            foreach ($statement->get_result() as $row) {
+                $id = (int) $row['id_campo'];
+                if (!isset($liste[$id])) $liste[$id] = ['id' => $id, 'nome' => $row['nome'], 'valori' => []];
+                if ($row['id_opzione'] !== null) {
+                    $liste[$id]['valori'][] = ['id' => (int) $row['id_opzione'], 'etichetta' => $row['etichetta']];
+                }
+            }
+            $statement = $db->prepare("SELECT o.id_opzione AS id, o.id_campo, COALESCE(c.nome, 'Campo non disponibile') AS campo,
+                c.tipo, o.valore, l.etichetta AS valore_etichetta, o.testo_opzione AS testo FROM opzione_oggetto o
+                LEFT JOIN campo_evento c ON c.id_campo = o.id_campo AND c.id_evento = ?
+                LEFT JOIN opzione_campo l ON c.tipo = 'L' AND l.id_campo = c.id_campo AND l.id_opzione = o.valore
+                WHERE o.id_oggetto = ? ORDER BY o.id_opzione");
+            $statement->bind_param('ii', $eventId, $objectId);
+            $statement->execute();
+            $opzioni = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+            foreach ($opzioni as &$opzione) {
+                $opzione['id'] = (int) $opzione['id'];
+                $opzione['id_campo'] = (int) $opzione['id_campo'];
+                $opzione['valore'] = (int) $opzione['valore'];
+            }
+            unset($opzione);
+            respond(200, ['evento' => $evento['nome'], 'oggetto' => $oggetto,
+                'campi_numerici' => $campi, 'attributi' => $attributi, 'liste' => array_values($liste), 'opzioni' => $opzioni]);
+        }
         $statement = $db->prepare('SELECT id_oggetto AS id, barcode, nomeoggetto AS nome, descrizione
             FROM oggetto WHERE id_evento = ? ORDER BY id_oggetto DESC');
         $statement->bind_param('i', $eventId);
         $statement->execute();
         $oggetti = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
-        foreach ($oggetti as &$oggetto) $oggetto['id'] = (int) $oggetto['id'];
+        $objectIndexes = [];
+        foreach ($oggetti as $index => &$oggetto) {
+            $oggetto['id'] = (int) $oggetto['id'];
+            $oggetto['opzioni'] = [];
+            $objectIndexes[$oggetto['id']] = $index;
+        }
         unset($oggetto);
+        $statement = $db->prepare("SELECT o.id_oggetto, o.id_opzione AS id, o.id_campo,
+            COALESCE(c.nome, 'Campo non disponibile') AS campo, c.tipo, o.valore, l.etichetta AS valore_etichetta, o.testo_opzione AS testo
+            FROM opzione_oggetto o
+            JOIN oggetto g ON g.id_oggetto = o.id_oggetto
+            LEFT JOIN campo_evento c ON c.id_campo = o.id_campo AND c.id_evento = g.id_evento
+            LEFT JOIN opzione_campo l ON c.tipo = 'L' AND l.id_campo = c.id_campo AND l.id_opzione = o.valore
+            WHERE g.id_evento = ? ORDER BY o.id_opzione");
+        $statement->bind_param('i', $eventId);
+        $statement->execute();
+        foreach ($statement->get_result() as $opzione) {
+            $id = (int) $opzione['id_oggetto'];
+            if (!isset($objectIndexes[$id])) continue;
+            unset($opzione['id_oggetto']);
+            $opzione['id'] = (int) $opzione['id'];
+            $opzione['id_campo'] = (int) $opzione['id_campo'];
+            $opzione['valore'] = (int) $opzione['valore'];
+            $oggetti[$objectIndexes[$id]]['opzioni'][] = $opzione;
+        }
         respond(200, ['evento' => $evento['nome'], 'oggetti' => $oggetti]);
     }
 
     $action = $input['action'] ?? 'create';
-    if (!in_array($action, ['create', 'delete'], true)) respond(400, ['error' => 'Operazione non valida']);
-    if ($action === 'delete') {
+    if (!in_array($action, ['create', 'update', 'delete', 'add_option', 'delete_option'], true)) {
+        respond(400, ['error' => 'Operazione non valida']);
+    }
+    if ($action !== 'create') {
         if (!isset($input['id']) || !is_int($input['id']) || $input['id'] < 1 || $input['id'] > 2147483647) {
             respond(400, ['error' => 'Oggetto non valido']);
         }
-    } else {
+    }
+    if (in_array($action, ['create', 'update'], true)) {
         if (!isset($input['nome'], $input['descrizione']) || !is_string($input['nome']) || !is_string($input['descrizione'])) {
             respond(400, ['error' => 'Nome o descrizione non validi']);
         }
@@ -100,6 +191,21 @@ try {
             || strlen($descrizione) > 65535) {
             respond(400, ['error' => 'Inserisci un nome e una descrizione validi']);
         }
+    }
+    if ($action === 'add_option') {
+        if (!isset($input['id_campo'], $input['testo'])
+            || !is_int($input['id_campo']) || $input['id_campo'] < 1 || $input['id_campo'] > 4294967295
+            || (array_key_exists('valore', $input)
+                && (!is_int($input['valore']) || $input['valore'] < 0 || $input['valore'] > 4294967295))
+            || !is_string($input['testo']) || !preg_match('/^.{1,1024}$/usD', trim($input['testo']))) {
+            respond(400, ['error' => 'Inserisci campo e testo validi']);
+        }
+        $testo = trim($input['testo']);
+    }
+    if ($action === 'delete_option'
+        && (!isset($input['id_opzione']) || !is_int($input['id_opzione'])
+            || $input['id_opzione'] < 1 || $input['id_opzione'] > 2147483647)) {
+        respond(400, ['error' => 'Opzione non valida']);
     }
 
     $db->begin_transaction();
@@ -118,7 +224,7 @@ try {
         respond(409, ['error' => 'Evento non disponibile']);
     }
 
-    if ($action === 'delete') {
+    if ($action !== 'create') {
         $statement = $db->prepare('SELECT id_oggetto FROM oggetto WHERE id_oggetto = ? AND id_evento = ? FOR UPDATE');
         $statement->bind_param('ii', $input['id'], $eventId);
         $statement->execute();
@@ -127,6 +233,76 @@ try {
             $inTransaction = false;
             respond(404, ['error' => 'Oggetto non trovato']);
         }
+    }
+    if ($action === 'update') {
+        $statement = $db->prepare('UPDATE oggetto SET nomeoggetto = ?, descrizione = ? WHERE id_oggetto = ? AND id_evento = ?');
+        $statement->bind_param('ssii', $nome, $descrizione, $input['id'], $eventId);
+        $statement->execute();
+        $db->commit();
+        $inTransaction = false;
+        respond(200, ['ok' => true]);
+    }
+    if ($action === 'add_option') {
+        $statement = $db->prepare("SELECT nome, tipo, minimo, massimo FROM campo_evento
+            WHERE id_campo = ? AND id_evento = ? AND tipo IN ('N', 'A', 'L') FOR UPDATE");
+        $statement->bind_param('ii', $input['id_campo'], $eventId);
+        $statement->execute();
+        $campo = $statement->get_result()->fetch_assoc();
+        if (!$campo) {
+            $db->rollback();
+            $inTransaction = false;
+            respond(404, ['error' => 'Campo non trovato per questo evento']);
+        }
+        if ((in_array($campo['tipo'], ['N', 'L'], true) && !array_key_exists('valore', $input))
+            || ($campo['tipo'] === 'A' && array_key_exists('valore', $input))) {
+            $db->rollback();
+            $inTransaction = false;
+            respond(400, ['error' => 'Valore non valido per il campo selezionato']);
+        }
+        $valore = $campo['tipo'] === 'A' ? 1 : $input['valore'];
+        if ($campo['tipo'] === 'N' && ($valore < (int) $campo['minimo'] || $valore > (int) $campo['massimo'])) {
+            $db->rollback();
+            $inTransaction = false;
+            respond(409, ['error' => 'Il valore non rientra nei limiti del campo. Ricarica la pagina e riprova']);
+        }
+        $valoreEtichetta = null;
+        if ($campo['tipo'] === 'L') {
+            $statement = $db->prepare('SELECT etichetta FROM opzione_campo WHERE id_campo = ? AND id_opzione = ? FOR UPDATE');
+            $statement->bind_param('ii', $input['id_campo'], $valore);
+            $statement->execute();
+            $listValue = $statement->get_result()->fetch_assoc();
+            if (!$listValue) {
+                $db->rollback();
+                $inTransaction = false;
+                respond(409, ['error' => 'Valore della lista non disponibile. Ricarica la pagina e riprova']);
+            }
+            $valoreEtichetta = $listValue['etichetta'];
+        }
+        $statement = $db->prepare('INSERT INTO opzione_oggetto (id_oggetto, id_campo, valore, testo_opzione)
+            VALUES (?, ?, ?, ?)');
+        $statement->bind_param('iiis', $input['id'], $input['id_campo'], $valore, $testo);
+        $statement->execute();
+        $optionId = $db->insert_id;
+        $db->commit();
+        $inTransaction = false;
+        respond(201, ['opzione' => ['id' => $optionId, 'id_campo' => $input['id_campo'],
+            'campo' => $campo['nome'], 'tipo' => $campo['tipo'], 'valore' => $valore,
+            'valore_etichetta' => $valoreEtichetta, 'testo' => $testo]]);
+    }
+    if ($action === 'delete_option') {
+        $statement = $db->prepare('DELETE FROM opzione_oggetto WHERE id_opzione = ? AND id_oggetto = ?');
+        $statement->bind_param('ii', $input['id_opzione'], $input['id']);
+        $statement->execute();
+        if ($statement->affected_rows !== 1) {
+            $db->rollback();
+            $inTransaction = false;
+            respond(404, ['error' => 'Opzione non trovata']);
+        }
+        $db->commit();
+        $inTransaction = false;
+        respond(200, ['ok' => true]);
+    }
+    if ($action === 'delete') {
         $statement = $db->prepare('DELETE FROM opzione_oggetto WHERE id_oggetto = ?');
         $statement->bind_param('i', $input['id']);
         $statement->execute();

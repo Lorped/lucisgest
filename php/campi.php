@@ -76,7 +76,9 @@ try {
     if ($method === 'GET') {
         $statement = $db->prepare('SELECT c.id_campo, c.nome, c.tipo, c.minimo, c.massimo,
             o.id_opzione, o.etichetta, (SELECT COUNT(*) FROM valore_scheda v
-                WHERE v.id_campo = o.id_campo AND v.id_opzione = o.id_opzione) AS utilizzi FROM campo_evento c
+                WHERE v.id_campo = o.id_campo AND v.id_opzione = o.id_opzione) AS utilizzi,
+            (SELECT COUNT(*) FROM opzione_oggetto oo
+                WHERE oo.id_campo = o.id_campo AND oo.valore = o.id_opzione) AS utilizzi_oggetti FROM campo_evento c
             LEFT JOIN opzione_campo o ON o.id_campo = c.id_campo
             WHERE c.id_evento = ? ORDER BY c.posizione, c.id_campo, o.posizione, o.id_opzione');
         $statement->bind_param('i', $eventId);
@@ -92,7 +94,8 @@ try {
             if ($row['id_opzione'] !== null) {
                 $campi[$id]['opzioni'][] = $row['etichetta'];
                 $campi[$id]['dettaglio_opzioni'][] = ['id' => (int) $row['id_opzione'],
-                    'etichetta' => $row['etichetta'], 'utilizzi' => (int) $row['utilizzi']];
+                    'etichetta' => $row['etichetta'], 'utilizzi' => (int) $row['utilizzi'],
+                    'utilizzi_oggetti' => (int) $row['utilizzi_oggetti']];
             }
         }
         respond(200, ['evento' => $evento['nome'], 'bloccato' => (bool) $evento['configurazione_bloccata'],
@@ -184,6 +187,14 @@ try {
     }
 
     if ($action === 'delete') {
+        $statement = $db->prepare('SELECT id_opzione FROM opzione_oggetto WHERE id_campo = ? LIMIT 1 FOR UPDATE');
+        $statement->bind_param('i', $input['id']);
+        $statement->execute();
+        if ($statement->get_result()->fetch_assoc()) {
+            $db->rollback();
+            $inTransaction = false;
+            respond(409, ['error' => 'Elimina prima le opzioni degli oggetti associate a questo campo']);
+        }
         $statement = $db->prepare('DELETE FROM valore_scheda WHERE id_campo = ? AND id_evento = ?');
         $statement->bind_param('ii', $input['id'], $eventId);
         $statement->execute();
@@ -260,11 +271,21 @@ try {
                 $optionId = (int) $row['id_opzione'];
                 $usage[$optionId] = ($usage[$optionId] ?? 0) + 1;
             }
+            $statement = $db->prepare('SELECT valore FROM opzione_oggetto WHERE id_campo = ? FOR UPDATE');
+            $statement->bind_param('i', $input['id']);
+            $statement->execute();
+            $objectUsage = [];
+            foreach ($statement->get_result() as $row) $objectUsage[(int) $row['valore']] = true;
             foreach ($current as $option) {
                 if (!isset($kept[$option['id']]) && isset($usage[$option['id']])) {
                     $db->rollback();
                     $inTransaction = false;
                     respond(409, ['error' => 'Impossibile eliminare il valore "' . $option['etichetta'] . '": è utilizzato nelle schede']);
+                }
+                if (!isset($kept[$option['id']]) && isset($objectUsage[$option['id']])) {
+                    $db->rollback();
+                    $inTransaction = false;
+                    respond(409, ['error' => 'Impossibile eliminare il valore "' . $option['etichetta'] . '": è utilizzato negli oggetti']);
                 }
             }
             $affected = 0;
@@ -317,6 +338,15 @@ try {
         $limitsChanged = $tipo === 'N'
             && ((int) $minimo !== (int) $campo['minimo'] || (int) $massimo !== (int) $campo['massimo']);
         if ($limitsChanged) {
+            $statement = $db->prepare('SELECT id_opzione FROM opzione_oggetto
+                WHERE id_campo = ? AND (valore < ? OR valore > ?) LIMIT 1 FOR UPDATE');
+            $statement->bind_param('iss', $input['id'], $minimo, $massimo);
+            $statement->execute();
+            if ($statement->get_result()->fetch_assoc()) {
+                $db->rollback();
+                $inTransaction = false;
+                respond(409, ['error' => 'I nuovi limiti escludono valori utilizzati nelle opzioni degli oggetti']);
+            }
             $statement = $db->prepare('SELECT id_scheda FROM scheda WHERE id_evento = ? FOR UPDATE');
             $statement->bind_param('i', $eventId);
             $statement->execute();

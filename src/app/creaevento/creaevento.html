@@ -68,7 +68,7 @@
             <mat-icon>{{ showResetPassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
           </button>
         </mat-form-field>
-        <button type="submit" [disabled]="passwordForm.invalid || pending()">Reimposta password</button>
+        <button matButton="filled" type="submit" [disabled]="passwordForm.invalid || pending()">Reimposta password</button>
       </form>
     }
   </section>

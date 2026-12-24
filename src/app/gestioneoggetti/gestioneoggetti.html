@@ -16,7 +16,7 @@
             [disabled]="pending() || hasChanges()" aria-describedby="event-help">
             <option value="">Seleziona un evento</option>
             @for (item of eventi(); track item.id) {
-              <option [value]="item.id">{{ item.nome }}</option>
+              <option [value]="item.id" [selected]="selectedEventId() === +item.id">{{ item.nome }}</option>
             }
           </select>
           <small id="event-help">
@@ -71,6 +71,9 @@
     </section>
     <section aria-labelledby="objects-title">
       <h2 id="objects-title" tabindex="-1">Oggetti dell'evento</h2>
+      @if (hasChanges()) {
+        <p>Completa o annulla l'inserimento prima di gestire un altro oggetto.</p>
+      }
       @if (oggetti().length === 0) {
         <p>Nessun oggetto definito.</p>
       } @else {
@@ -79,18 +82,36 @@
             <thead>
               <tr><th scope="col">ID</th><th scope="col">Barcode</th><th scope="col">Nome</th><th scope="col">Descrizione</th><th scope="col">Azioni</th></tr>
             </thead>
-            <tbody>
-              @for (oggetto of oggetti(); track oggetto.id) {
+            @for (oggetto of oggetti(); track oggetto.id) {
+              <tbody>
                 <tr>
                   <td>{{ oggetto.id }}</td>
                   <td>{{ oggetto.barcode }}</td>
                   <td><strong>{{ oggetto.nome }}</strong></td>
                   <td class="description">{{ oggetto.descrizione }}</td>
-                  <td><button type="button" class="delete" [disabled]="pending()"
-                    [attr.aria-label]="'Elimina ' + oggetto.nome" (click)="remove(oggetto)">Elimina</button></td>
+                  <td>
+                    <div class="object-actions">
+                      <button type="button" class="delete" [disabled]="pending()"
+                        [attr.aria-label]="'Elimina ' + oggetto.nome" (click)="remove(oggetto)">Elimina</button>
+                      <button type="button" [disabled]="pending() || hasChanges()"
+                        [attr.aria-label]="'Gestisci ' + oggetto.nome" (click)="manage(oggetto)">Gestisci</button>
+                    </div>
+                  </td>
                 </tr>
-              }
-            </tbody>
+                @for (opzione of oggetto.opzioni; track opzione.id) {
+                  <tr class="option-row">
+                    <td colspan="5">
+                      <span class="visually-hidden">Opzione dell'oggetto {{ oggetto.nome }}.</span>
+                      <div class="option-details">
+                        <span><strong>Campo:</strong> {{ opzione.campo }}</span>
+                        <span><strong>Valore:</strong> {{ valoreOpzione(opzione) }}</span>
+                        <span class="option-text"><strong>Testo:</strong> {{ opzione.testo }}</span>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            }
           </table>
         </div>
       }

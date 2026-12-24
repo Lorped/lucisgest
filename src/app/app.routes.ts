@@ -41,6 +41,17 @@ export const routes: Routes = [
     loadComponent: () => import('./gestioneoggetti/gestioneoggetti').then((m) => m.Gestioneoggetti),
   },
   {
+    path: 'modificaoggetto/:id',
+    canActivate: [async () => {
+      const auth = inject(AuthService);
+      const router = inject(Router);
+      if (!await auth.restoreSession()) return router.createUrlTree(['/login']);
+      return auth.user()?.ruolo === 'gestore' || auth.user()?.ruolo === 'amministratore'
+        ? true : router.createUrlTree(['/gestione']);
+    }],
+    loadComponent: () => import('./modificaoggetto/modificaoggetto').then((m) => m.Modificaoggetto),
+  },
+  {
     path: 'gestione',
     canActivate: [async () => {
       const auth = inject(AuthService);

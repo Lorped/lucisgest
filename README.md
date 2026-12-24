@@ -13,6 +13,10 @@ e `/lucisgest-api/oggetti.php` disponibili e proteggendo le API gestionali con c
 di sessione e autorizzazione lato server. Configurare anche limiti ai tentativi
 di accesso sul server.
 
+## Funzionalità implementate
+
+### Accesso e gestione eventi
+
 Il login legge `lucisdb.utente` (`userid`, `password_hash`, `ruolo`). Le
 password devono essere salvate con `password_hash()` di PHP e sono verificate
 con `password_verify()`. Non viene creato automaticamente alcun account.
@@ -22,45 +26,48 @@ eventi e relativi gestori, reimpostare le password e cambiare lo stato tra
 `attivo` e `onhold`. Il nome suggerito per il gestore usa il numero effettivo
 dell'evento se non viene modificato; la creazione è atomica. Le password dei
 gestori accettano fino a 72 byte. Un gestore non può effettuare il login quando
-il suo evento è `onhold`; le sessioni già attive non vengono interrotte. I
-gestori possono creare i campi del proprio evento: numerici con limiti interi
+il suo evento è `onhold`; le sessioni già attive non vengono interrotte.
+
+### Gestione campi
+
+I gestori possono creare i campi del proprio evento: numerici con limiti interi
 tra 0 e 2147483647, con minimo inferiore al massimo, liste
 con almeno un'opzione e attributi sì/no. Il gestore può modificarne il nome,
 i limiti numerici e le opzioni delle liste, o eliminarli insieme ai relativi
 valori nelle schede, anche con la configurazione bloccata; il blocco impedisce
 l'aggiunta di nuovi campi.
 Se esistono schede, la modifica dei limiti richiede conferma e adegua ai nuovi
-limiti gli eventuali valori fuori intervallo. Le altre voci del menu sono
-segnaposto. Un'opzione già utilizzata non può essere eliminata; rinominarla
-richiede conferma e aggiorna il testo visualizzato nelle schede collegate.
+limiti gli eventuali valori fuori intervallo. Un valore di lista usato nelle
+schede o nelle opzioni degli oggetti non può essere eliminato; rinominarlo
+richiede conferma se usato nelle schede e aggiorna il testo visualizzato.
 Gli amministratori accedono alla stessa gestione scegliendo esplicitamente
 un evento; possono cambiarlo solo dopo aver salvato o annullato le modifiche
 ai campi in corso.
 
-La gestione oggetti permette ai gestori di vedere, creare ed eliminare gli
+### Gestione oggetti
+
+La gestione oggetti permette ai gestori di vedere, creare, modificare ed eliminare gli
 oggetti del proprio evento; gli amministratori devono prima selezionare un
 evento. Nome e descrizione sono obbligatori. Il server genera un barcode
 numerico univoco di 12 cifre; l'eliminazione, previa conferma, rimuove anche
-le eventuali opzioni associate all'oggetto.
+le eventuali opzioni associate all'oggetto. La modifica consente di aggiornare
+nome e descrizione senza cambiare il barcode; il salvataggio è disponibile solo
+se almeno uno dei due campi è cambiato. Dalla pagina di modifica si torna
+all'elenco mantenendo l'evento selezionato.
+Per ogni oggetto si possono aggiungere ed eliminare opzioni con un campo
+numerico dell'evento, un valore intero compreso nei suoi limiti e un testo.
+Sono disponibili anche opzioni legate agli attributi sì/no: l'opzione
+corrisponde all'attributo impostato su sì.
+Le opzioni possono riferirsi anche a un valore di un campo lista; ne mostrano
+l'etichetta aggiornata. Ogni opzione è visibile nella pagina di modifica e in
+una riga sotto l'oggetto nell'elenco, con campo, valore e testo associato.
+Un campo usato da opzioni non può essere eliminato; i suoi limiti non possono
+escludere i valori delle opzioni esistenti.
 
-L'API richiede che `evento` contenga `id_gestore` (chiave esterna verso
-`utente.id_utente`, univoca) e `status` (`attivo` o `onhold`), come nello schema
-del database in uso. Il vecchio dump `../lucisdb.sql` non include questi campi.
+## Funzionalità non ancora disponibili
 
-### Migrazione dei tipi di campo
+Le voci di gestione eventi e gestione utenti sono segnaposto. La compilazione
+e il salvataggio delle schede non sono ancora implementati in Lucisgest.
 
-Prima di usare la gestione campi, eseguire una sola volta
-`php/migrazione-campi-nla.sql` sul database `lucisdb`, dopo un backup verificato
-e fermando tutte le scritture. Lo script presuppone i vincoli
-`ck_campo_tipo_limiti` e `ck_valore_tipo` dello schema precedente, e l'assenza
-di trigger e procedure che gestiscano queste tabelle. In presenza di trigger o
-procedure (ad esempio `salva_scheda` nel vecchio script completo), occorre
-adattarli separatamente prima di riattivare l'applicazione. Gli `ALTER TABLE`
-non sono atomici: in caso di errore ripristinare il backup.
-
-La migrazione converte in `N` i vecchi campi numerici `A` e i relativi valori;
-il nuovo `A` indica un attributo sì/no, presente in `valore_scheda` solo per
-il sì, con `valore_numerico` e `id_opzione` nulli. La compilazione e il
-salvataggio delle schede non sono ancora implementati in Lucisgest.
-
+## Verifica
 Per verificare il progetto eseguire `npm run build` e `npm test -- --watch=false`.

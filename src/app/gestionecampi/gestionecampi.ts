@@ -30,6 +30,7 @@ interface Opzione {
   id: number;
   etichetta: string;
   utilizzi: number;
+  utilizzi_oggetti: number;
 }
 
 interface LimitConfirmation {
@@ -85,6 +86,7 @@ function optionControl(option?: Opzione) {
       validators: [Validators.required, Validators.maxLength(150), (control) => control.value.trim() ? null : { blank: true }],
     }),
     utilizzi: new FormControl(option?.utilizzi ?? 0, { nonNullable: true }),
+    utilizzi_oggetti: new FormControl(option?.utilizzi_oggetti ?? 0, { nonNullable: true }),
   });
 }
 
@@ -281,6 +283,10 @@ export class Gestionecampi {
     const options = this.editForm.controls.opzioni;
     if (options.at(index).controls.utilizzi.value > 0) {
       this.error.set('Il valore è utilizzato nelle schede e non può essere eliminato.');
+      return;
+    }
+    if (options.at(index).controls.utilizzi_oggetti.value > 0) {
+      this.error.set('Il valore è utilizzato negli oggetti e non può essere eliminato.');
       return;
     }
     options.removeAt(index);

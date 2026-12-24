@@ -3,9 +3,10 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth.service';
+import { OpzioneOggetto, valoreOpzione } from '../opzione-oggetto';
 
 interface Evento {
   id: number;
@@ -17,6 +18,7 @@ interface Oggetto {
   barcode: string;
   nome: string;
   descrizione: string;
+  opzioni: OpzioneOggetto[];
 }
 
 @Component({
@@ -28,6 +30,8 @@ interface Oggetto {
 export class Gestioneoggetti {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly pageTitle = viewChild.required<ElementRef<HTMLHeadingElement>>('pageTitle');
@@ -37,6 +41,7 @@ export class Gestioneoggetti {
   protected readonly selectedEventId = signal<number | null>(null);
   protected readonly evento = signal('');
   protected readonly oggetti = signal<Oggetto[]>([]);
+  protected readonly valoreOpzione = valoreOpzione;
   protected readonly loaded = signal(false);
   protected readonly pending = signal(false);
   protected readonly error = signal('');
@@ -70,6 +75,16 @@ export class Gestioneoggetti {
       const response = await firstValueFrom(this.http.get<{ eventi: Evento[] }>('/lucisgest-api/eventi.php'));
       this.eventi.set(response.eventi);
       this.eventsLoaded.set(true);
+      const requestedId = this.route.snapshot.queryParamMap.get('id_evento');
+      if (requestedId !== null && this.selectedEventId() === null) {
+        const id = Number(requestedId);
+        if (/^[1-9]\d*$/.test(requestedId) && response.eventi.some((item) => Number(item.id) === id)) {
+          this.selectedEventId.set(id);
+          await this.load();
+        } else {
+          this.error.set('Evento non valido.');
+        }
+      }
     } catch (error) {
       this.showError(error);
     } finally {
@@ -144,6 +159,13 @@ export class Gestioneoggetti {
   protected cancelCreate(): void {
     this.form.reset();
     this.focusAfterRender('nome');
+  }
+
+  protected manage(oggetto: Oggetto): void {
+    if (this.pending() || this.hasChanges()) return;
+    void this.router.navigate(['/modificaoggetto', oggetto.id], {
+      queryParams: this.isAdmin() ? { id_evento: this.selectedEventId() } : {},
+    });
   }
 
   protected async remove(oggetto: Oggetto): Promise<void> {

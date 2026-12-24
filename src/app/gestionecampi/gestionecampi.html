@@ -122,16 +122,19 @@
                     } @else if (campo.tipo === 'L') {
                       <div class="edit-options" role="group" [attr.aria-labelledby]="'edit-options-title-' + campo.id">
                         <strong [id]="'edit-options-title-' + campo.id">Valori della lista</strong>
-                        <small>Inserisci almeno un valore, di massimo 150 caratteri. I valori usati nelle schede non possono essere rimossi.</small>
+                        <small>Inserisci almeno un valore, di massimo 150 caratteri. I valori usati nelle schede o negli oggetti non possono essere rimossi.</small>
                         @for (option of editForm.controls.opzioni.controls; track option; let i = $index) {
                           <label [for]="'edit-option-' + campo.id + '-' + i">Valore {{ i + 1 }}</label>
                           <div class="option-row">
                             <input [id]="'edit-option-' + campo.id + '-' + i" [formControl]="option.controls.etichetta" maxlength="150" required>
-                            <button type="button" [disabled]="option.controls.utilizzi.value > 0"
+                            <button type="button" [disabled]="option.controls.utilizzi.value > 0 || option.controls.utilizzi_oggetti.value > 0"
                               [attr.aria-label]="'Rimuovi valore ' + (i + 1)" (click)="removeOption(campo, i)">Rimuovi</button>
                           </div>
                           @if (option.controls.utilizzi.value > 0) {
                             <small>Schede che utilizzano questo valore: {{ option.controls.utilizzi.value }}.</small>
+                          }
+                          @if (option.controls.utilizzi_oggetti.value > 0) {
+                            <small>Opzioni degli oggetti che utilizzano questo valore: {{ option.controls.utilizzi_oggetti.value }}.</small>
                           }
                         }
                         <button type="button" [id]="'add-option-' + campo.id" (click)="addOption(campo)">Aggiungi valore</button>

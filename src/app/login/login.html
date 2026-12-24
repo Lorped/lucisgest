@@ -18,7 +18,7 @@
       @if (auth.error()) {
         <p class="error" role="alert">{{ auth.error() }}</p>
       }
-      <button type="submit" [disabled]="form.invalid || pending()">
+      <button matButton="filled" type="submit" [disabled]="form.invalid || pending()">
         {{ pending() ? 'Accesso in corso…' : 'Accedi' }}
       </button>
     </form>
