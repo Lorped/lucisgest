@@ -1,0 +1,326 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { CdkDropList } from '@angular/cdk/drag-drop';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
+import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
+import { AuthService } from '../auth.service';
+import { Gestioneutenti } from './gestioneutenti';
+
+describe('Gestioneutenti', () => {
+  let http: HttpTestingController;
+
+  function setup(role: 'gestore' | 'amministratore') {
+    TestBed.configureTestingModule({
+      imports: [Gestioneutenti],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    TestBed.inject(AuthService).user.set({ id: 1, userid: role, ruolo: role });
+    http = TestBed.inject(HttpTestingController);
+    return TestBed.createComponent(Gestioneutenti);
+  }
+
+  afterEach(() => http.verify());
+
+  it('mostra le schede del gestore e le colonne selezionate con i valori specifici', async () => {
+    const fixture = setup('gestore');
+    http.expectOne('/lucisgest-api/utenti.php').flush({
+      evento: 'Festival',
+      campi: [
+        { id: 1, nome: 'Forza', tipo: 'N' },
+        { id: 2, nome: 'Clan', tipo: 'L' },
+        { id: 3, nome: 'Coraggioso', tipo: 'A' },
+      ],
+      schede: [
+        { id: '18446744073709551615', nome_personaggio: 'Ada', userid: 'ada01', nome_giocatore: 'Anna',
+          valori: { 1: '0.0000', 2: 'Blu', 3: 'Sì' } },
+        { id: '8', nome_personaggio: 'Bruno', userid: 'bruno02', nome_giocatore: 'Paolo', valori: {} },
+      ],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.textContent).toContain('Festival');
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const select = await loader.getHarness(MatSelectHarness);
+    await select.clickOptions({ text: 'Forza' });
+    await select.clickOptions({ text: 'Clan' });
+    await select.clickOptions({ text: 'Coraggioso' });
+    await select.close();
+    fixture.detectChanges();
+    const rows = root.querySelectorAll<HTMLTableRowElement>('tbody tr');
+    expect(rows).toHaveLength(2);
+    expect(Array.from(rows[0].cells, (cell) => cell.textContent?.trim()))
+      .toEqual(['Ada', 'ada01', 'Anna', '0.0000', 'Blu', 'Sì']);
+    expect(Array.from(rows[1].cells, (cell) => cell.textContent?.trim()))
+      .toEqual(['Bruno', 'bruno02', 'Paolo', '—', '—', 'No']);
+    await select.clickOptions({ text: 'Clan' });
+    await select.close();
+    fixture.detectChanges();
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+      .toEqual(['Ada', 'ada01', 'Anna', '0.0000', 'Sì']);
+  });
+
+  it('riordina le colonne dal titolo mantenendo i valori e la selezione', async () => {
+    const fixture = setup('gestore');
+    http.expectOne('/lucisgest-api/utenti.php').flush({
+      evento: 'Festival', campi: [{ id: 1, nome: 'Forza', tipo: 'N' }],
+      schede: [
+        { id: '7', nome_personaggio: 'Ada', userid: 'ada01', nome_giocatore: 'Anna', valori: { 1: '3' } },
+        { id: '8', nome_personaggio: 'Bruno', userid: 'bruno02', nome_giocatore: 'Paolo', valori: { 1: '0' } },
+      ],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const select = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness);
+    await select.clickOptions({ text: 'Forza' });
+    await select.close();
+    fixture.detectChanges();
+    expect(root.querySelectorAll('thead th button')).toHaveLength(4);
+    expect(root.querySelector<HTMLButtonElement>('thead th[data-column-id="campo-1"] button')?.textContent?.trim())
+      .toBe('Forza');
+    expect(root.querySelector('thead button[aria-label^="Sposta "]')).toBeNull();
+
+    const forza = root.querySelector<HTMLButtonElement>('[aria-label="Riordina Forza"]')!;
+    forza.focus();
+    forza.click();
+    fixture.detectChanges();
+    expect(forza.getAttribute('aria-pressed')).toBe('true');
+    forza.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const rows = root.querySelectorAll<HTMLTableRowElement>('tbody tr');
+    expect(Array.from(rows[0].cells, (cell) => cell.textContent?.trim())).toEqual(['Ada', 'ada01', '3', 'Anna']);
+    expect(Array.from(rows[1].cells, (cell) => cell.textContent?.trim())).toEqual(['Bruno', 'bruno02', '0', 'Paolo']);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Riordina Forza');
+    expect(document.activeElement?.getAttribute('aria-pressed')).toBe('true');
+    expect(root.querySelector('[role=status]')?.textContent).toContain('Forza spostata in posizione 3 di 4');
+
+    const userid = root.querySelector<HTMLButtonElement>('[aria-label="Riordina Userid"]')!;
+    userid.focus();
+    userid.click();
+    userid.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+      .toEqual(['ada01', 'Ada', '3', 'Anna']);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Riordina Userid');
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(document.activeElement?.getAttribute('aria-pressed')).toBe('false');
+
+    await select.clickOptions({ text: 'Forza' });
+    await select.close();
+    fixture.detectChanges();
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+      .toEqual(['ada01', 'Ada', 'Anna']);
+    await select.clickOptions({ text: 'Forza' });
+    await select.close();
+    fixture.detectChanges();
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+      .toEqual(['ada01', 'Ada', 'Anna', '3']);
+
+    const list = fixture.debugElement.query(By.directive(CdkDropList)).injector.get(CdkDropList);
+    const items = list.getSortedItems();
+    expect(items.map((item) => item.data)).toEqual(['userid', 'personaggio', 'giocatore', 'campo-1']);
+    const drop = {
+      previousIndex: 3, currentIndex: 0, item: items[3], container: list, previousContainer: list,
+      isPointerOverContainer: false, distance: { x: -100, y: 0 }, dropPoint: { x: 0, y: 0 },
+      event: new MouseEvent('mouseup'),
+    };
+    list.dropped.emit(drop);
+    fixture.detectChanges();
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+      .toEqual(['ada01', 'Ada', 'Anna', '3']);
+    list.dropped.emit({ ...drop, isPointerOverContainer: true });
+    fixture.detectChanges();
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+      .toEqual(['3', 'ada01', 'Ada', 'Anna']);
+  });
+
+  it('richiede un evento amministrativo e azzera dati e colonne cambiando evento', async () => {
+    const fixture = setup('amministratore');
+    http.expectOne('/lucisgest-api/eventi.php').flush({
+      eventi: [{ id: 4, nome: 'Uno' }, { id: 5, nome: 'Due' }],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    http.expectNone('/lucisgest-api/utenti.php');
+    const root: HTMLElement = fixture.nativeElement;
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const eventSelect = await loader.getHarness(MatSelectHarness.with({ selector: 'section mat-select' }));
+    await eventSelect.clickOptions({ text: 'Uno' });
+    http.expectOne('/lucisgest-api/utenti.php?id_evento=4').flush({
+      evento: 'Uno', campi: [{ id: 1, nome: 'Forza', tipo: 'N' }],
+      schede: [{ id: '7', nome_personaggio: 'Ada', userid: 'ada01', nome_giocatore: 'Anna', valori: { 1: '3' } }],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const fields = await loader.getHarness(MatSelectHarness.with({ selector: '.fields-select mat-select' }));
+    await fields.clickOptions({ text: 'Forza' });
+    await fields.close();
+    fixture.detectChanges();
+    expect(root.querySelector('tbody')?.textContent).toContain('3');
+    const userid = root.querySelector<HTMLButtonElement>('[aria-label="Riordina Userid"]')!;
+    userid.click();
+    userid.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    fixture.detectChanges();
+    expect(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells[0].textContent?.trim()).toBe('ada01');
+
+    await eventSelect.clickOptions({ text: 'Due' });
+    fixture.detectChanges();
+    expect(root.textContent).not.toContain('Ada');
+    http.expectOne('/lucisgest-api/utenti.php?id_evento=5').flush({
+      evento: 'Due', campi: [{ id: 2, nome: 'Clan', tipo: 'L' }],
+      schede: [{ id: '8', nome_personaggio: 'Bruno', userid: 'bruno02', nome_giocatore: 'Paolo', valori: { 2: 'Blu' } }],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.textContent).not.toContain('Forza');
+    expect(root.querySelector('tbody')?.textContent).toContain('Bruno');
+    expect(root.querySelector('tbody')?.textContent).not.toContain('Blu');
+    await eventSelect.clickOptions({ text: 'Uno' });
+    http.expectOne('/lucisgest-api/utenti.php?id_evento=4').flush({
+      evento: 'Uno', campi: [{ id: 1, nome: 'Forza', tipo: 'N' }],
+      schede: [{ id: '7', nome_personaggio: 'Ada', userid: 'ada01', nome_giocatore: 'Anna', valori: { 1: '3' } }],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('tbody')?.textContent).toContain('Ada');
+    expect(root.querySelector('tbody')?.textContent).not.toContain('3');
+    expect(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells[0].textContent?.trim()).toBe('Ada');
+  });
+
+  it('consente di nascondere e ripristinare il nome giocatore anche senza campi personalizzati', async () => {
+    const fixture = setup('gestore');
+    http.expectOne('/lucisgest-api/utenti.php').flush({
+      evento: 'Festival', campi: [],
+      schede: [{ id: '7', nome_personaggio: 'Ada', userid: 'ada01', nome_giocatore: 'Anna', valori: {} }],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const select = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness);
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+      .toEqual(['Ada', 'ada01', 'Anna']);
+    await select.clickOptions({ text: 'Nome giocatore' });
+    await select.close();
+    fixture.detectChanges();
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+      .toEqual(['Ada', 'ada01']);
+    await select.clickOptions({ text: 'Nome giocatore' });
+    await select.close();
+    fixture.detectChanges();
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+      .toEqual(['Ada', 'ada01', 'Anna']);
+  });
+
+  it('mostra gli errori di accesso e permette di riprovare', async () => {
+    const fixture = setup('gestore');
+    http.expectOne('/lucisgest-api/utenti.php').flush(
+      { error: 'Nessun evento associato al gestore' }, { status: 403, statusText: 'Forbidden' },
+    );
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('Nessun evento associato');
+    root.querySelector<HTMLButtonElement>('button')!.click();
+    http.expectOne('/lucisgest-api/utenti.php').flush({ evento: 'Festival', campi: [], schede: [] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('[role=alert]')).toBeNull();
+    expect(root.textContent).toContain('Nessun utente registrato');
+  });
+
+  it('crea una scheda con campi dinamici e nome giocatore proposto', async () => {
+    const fixture = setup('gestore');
+    const data = {
+      evento: 'Festival', prossimo_numero: 7,
+      campi: [
+        { id: 1, nome: 'Forza', tipo: 'N', minimo: 1, massimo: 5, opzioni: [] },
+        { id: 2, nome: 'Clan', tipo: 'L', minimo: null, massimo: null, opzioni: [{ id: 4, etichetta: 'Blu' }] },
+        { id: 3, nome: 'Coraggioso', tipo: 'A', minimo: null, massimo: null, opzioni: [] },
+        { id: 4, nome: 'Mago', tipo: 'A', minimo: null, massimo: null, opzioni: [] },
+      ], schede: [],
+    };
+    http.expectOne('/lucisgest-api/utenti.php').flush(data);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    root.querySelector<HTMLButtonElement>('button')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const player = root.querySelector<HTMLInputElement>('[formControlName=nome_giocatore]')!;
+    expect(player.value).toBe('Player7');
+    expect(document.activeElement?.getAttribute('formControlName')).toBe('nome_personaggio');
+    const form = root.querySelector<HTMLFormElement>('form')!;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    expect(http.match({ method: 'POST' })).toHaveLength(0);
+
+    const character = root.querySelector<HTMLInputElement>('[formControlName=nome_personaggio]')!;
+    character.value = ' Ada ';
+    character.dispatchEvent(new Event('input'));
+    const numeric = root.querySelector<HTMLInputElement>('input[type=number]')!;
+    numeric.value = '3';
+    numeric.dispatchEvent(new Event('input'));
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const list = await loader.getHarness(MatSelectHarness.with({ selector: 'form mat-select' }));
+    await list.clickOptions({ text: 'Blu' });
+    const checkbox = await loader.getHarness(MatCheckboxHarness.with({ label: 'Coraggioso' }));
+    await checkbox.check();
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    const request = http.expectOne({ method: 'POST', url: '/lucisgest-api/utenti.php' });
+    expect(request.request.body).toEqual({
+      nome_personaggio: 'Ada', nome_giocatore: null, valori: { 1: 3, 2: 4, 3: true, 4: false },
+    });
+    request.flush({ ok: true }, { status: 201, statusText: 'Created' });
+    await fixture.whenStable();
+    http.expectOne('/lucisgest-api/utenti.php').flush({ ...data, prossimo_numero: 8,
+      schede: [{ id: '1', nome_personaggio: 'Ada', userid: 'ev1-id7', nome_giocatore: 'Player7', valori: {} }] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('tbody')?.textContent).toContain('ev1-id7');
+    expect(root.textContent).toContain('Scheda creata');
+  });
+
+  it('mantiene i dati inseriti dopo un errore e invia il nome modificato per l’evento scelto', async () => {
+    const fixture = setup('amministratore');
+    http.expectOne('/lucisgest-api/eventi.php').flush({ eventi: [{ id: 4, nome: 'Uno' }] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const eventSelect = await loader.getHarness(MatSelectHarness);
+    await eventSelect.clickOptions({ text: 'Uno' });
+    http.expectOne('/lucisgest-api/utenti.php?id_evento=4').flush({
+      evento: 'Uno', prossimo_numero: 2, campi: [], schede: [],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    root.querySelector<HTMLButtonElement>('button')!.click();
+    fixture.detectChanges();
+    const character = root.querySelector<HTMLInputElement>('[formControlName=nome_personaggio]')!;
+    const player = root.querySelector<HTMLInputElement>('[formControlName=nome_giocatore]')!;
+    character.value = 'Ada';
+    character.dispatchEvent(new Event('input'));
+    player.value = '  Anna  ';
+    player.dispatchEvent(new Event('input'));
+    const form = root.querySelector<HTMLFormElement>('form')!;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    const request = http.expectOne({ method: 'POST', url: '/lucisgest-api/utenti.php' });
+    expect(request.request.body).toEqual({
+      id_evento: 4, nome_personaggio: 'Ada', nome_giocatore: 'Anna', valori: {},
+    });
+    request.flush({ error: 'Evento non disponibile' }, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('Evento non disponibile');
+    expect(character.value).toBe('Ada');
+    expect(player.value).toBe('  Anna  ');
+  });
+});

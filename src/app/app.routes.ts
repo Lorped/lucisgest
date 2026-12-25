@@ -30,6 +30,17 @@ export const routes: Routes = [
     loadComponent: () => import('./gestionecampi/gestionecampi').then((m) => m.Gestionecampi),
   },
   {
+    path: 'gestioneutenti',
+    canActivate: [async () => {
+      const auth = inject(AuthService);
+      const router = inject(Router);
+      if (!await auth.restoreSession()) return router.createUrlTree(['/login']);
+      return auth.user()?.ruolo === 'gestore' || auth.user()?.ruolo === 'amministratore'
+        ? true : router.createUrlTree(['/gestione']);
+    }],
+    loadComponent: () => import('./gestioneutenti/gestioneutenti').then((m) => m.Gestioneutenti),
+  },
+  {
     path: 'gestioneoggetti',
     canActivate: [async () => {
       const auth = inject(AuthService);

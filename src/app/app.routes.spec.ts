@@ -38,10 +38,33 @@ describe('Accesso alla creazione eventi', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('a[href="/gestionecampi"]')).not.toBeNull();
       expect(fixture.nativeElement.querySelector('a[href="/gestioneoggetti"]')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('a[href="/gestioneutenti"]')).not.toBeNull();
       auth.user.set({ id: 2, userid: 'gestore', ruolo: 'gestore' });
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('a[href="/gestionecampi"]')).not.toBeNull();
       expect(fixture.nativeElement.querySelector('a[href="/gestioneoggetti"]')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('a[href="/gestioneutenti"]')).not.toBeNull();
+    });
+
+    it('riserva la gestione utenti a gestori e amministratori autenticati', async () => {
+      const auth = {
+        user: signal<{ id: number; userid: string; ruolo: string } | null>(null),
+        restoreSession: vi.fn(),
+      };
+      TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: auth }] });
+      const router = TestBed.inject(Router);
+      const guard = routes.find((route) => route.path === 'gestioneutenti')!.canActivate![0] as CanActivateFn;
+      const run = () => TestBed.runInInjectionContext(() => guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
+
+      auth.restoreSession.mockResolvedValue(false);
+      expect(router.serializeUrl(await run() as ReturnType<Router['createUrlTree']>)).toBe('/login');
+      auth.restoreSession.mockResolvedValue(true);
+      auth.user.set({ id: 1, userid: 'admin', ruolo: 'amministratore' });
+      expect(await run()).toBe(true);
+      auth.user.set({ id: 2, userid: 'gestore', ruolo: 'gestore' });
+      expect(await run()).toBe(true);
+      auth.user.set({ id: 3, userid: 'altro', ruolo: 'altro' });
+      expect(router.serializeUrl(await run() as ReturnType<Router['createUrlTree']>)).toBe('/gestione');
     });
 
     it('riserva la gestione oggetti a gestori e amministratori autenticati', async () => {

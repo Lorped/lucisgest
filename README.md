@@ -8,9 +8,10 @@ L'API PHP si trova in `../www/api` e usa la connessione MySQL configurata in
 Per avviare Angular, dalla directory `lucisgest` eseguire `npm start`.
 Il server Angular inoltra `/lucisgest-api` al server web attraverso `proxy.conf.json`.
 In produzione pubblicare Angular e l'API sulla stessa origine HTTPS, mantenendo
-`/lucisgest-api/auth.php`, `/lucisgest-api/eventi.php`, `/lucisgest-api/campi.php`
-e `/lucisgest-api/oggetti.php` disponibili e proteggendo le API gestionali con controlli
-di sessione e autorizzazione lato server. Configurare anche limiti ai tentativi
+`/lucisgest-api/auth.php`, `/lucisgest-api/eventi.php`, `/lucisgest-api/campi.php`,
+`/lucisgest-api/oggetti.php` e `/lucisgest-api/utenti.php` disponibili e
+proteggendo le API gestionali con controlli di sessione e autorizzazione lato
+server. Configurare anche limiti ai tentativi
 di accesso sul server.
 
 ## Funzionalità implementate
@@ -64,10 +65,26 @@ una riga sotto l'oggetto nell'elenco, con campo, valore e testo associato.
 Un campo usato da opzioni non può essere eliminato; i suoi limiti non possono
 escludere i valori delle opzioni esistenti.
 
-## Funzionalità non ancora disponibili
+### Gestione utenti
 
-Le voci di gestione eventi e gestione utenti sono segnaposto. La compilazione
-e il salvataggio delle schede non sono ancora implementati in Lucisgest.
+La gestione utenti elenca i nomi dei personaggi e gli userid delle schede
+dell'evento associato al gestore; gli amministratori selezionano un evento.
+Il nome giocatore è inizialmente visibile e può essere nascosto. È possibile
+scegliere anche i campi dell'evento da aggiungere come colonne. Per le
+liste si mostra l'etichetta, per gli attributi la presenza indica sì e
+l'assenza indica no; gli altri valori mancanti sono indicati con un trattino.
+La scelta delle colonne viene ripristinata ai valori iniziali cambiando evento.
+Le colonne visibili possono essere riordinate trascinandone il titolo. Il
+titolo consente anche il riordino da tastiera; l'ordine vale per la
+visualizzazione corrente.
+È possibile creare una scheda compilando il nome del personaggio e tutti i
+campi dell'evento: per gli attributi sì/no si usa una casella di spunta. Il
+server assegna `evX-idY`, dove X è l'evento e Y è il massimo progressivo
+presente per quell'evento più uno; l'ultimo numero eliminato può essere
+riutilizzato. Il nome giocatore proposto è `PlayerY` e può essere modificato;
+se non viene modificato, usa il progressivo effettivo al salvataggio. La
+password numerica è generata casualmente dal server e ne viene conservato
+soltanto l'hash. La creazione della prima scheda blocca l'aggiunta di campi.
 
 ## Verifica
 Per verificare il progetto eseguire `npm run build` e `npm test -- --watch=false`.

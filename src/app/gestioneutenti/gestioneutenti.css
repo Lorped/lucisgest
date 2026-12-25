@@ -1,0 +1,26 @@
+header { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 1.5rem; background: #244b85; color: white; }
+header a { color: white; }
+main { max-width: 75rem; margin: 2rem auto; padding: 0 1rem; }
+section { margin: 1rem 0; padding: 1.5rem; background: white; border-radius: .75rem; box-shadow: 0 4px 20px #17243b1a; }
+h2 { margin-top: 0; }
+mat-form-field { width: min(100%, 32rem); }
+.fields-select { margin-bottom: 1rem; }
+.create-form, .create-fields { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
+.create-form { margin: 1.5rem 0; }
+.create-form h3, .create-form p { margin: 0; }
+.form-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.fields-select { display: block; margin-top: 1.5rem; }
+.table-container { overflow-x: auto; }
+table { width: 100%; }
+th, td { min-width: 10rem; overflow-wrap: anywhere; }
+.column-title { padding: .5rem 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: grab; touch-action: none; user-select: none; }
+.column-title:active { cursor: grabbing; }
+.cdk-drag-preview { background: white; box-shadow: 0 4px 12px #17243b4d; }
+.cdk-drag-placeholder { opacity: .2; }
+.cdk-drag-animating, .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) { transition: transform 200ms ease; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.error { color: #a31818; }
+a:focus-visible, button:focus-visible, h1:focus-visible { outline: 3px solid #185abc; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .cdk-drag-animating, .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) { transition: none; }
+}

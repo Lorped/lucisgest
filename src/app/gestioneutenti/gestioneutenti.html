@@ -1,0 +1,159 @@
+<header>
+  <strong>LUCISGEST</strong>
+  <a routerLink="/gestione">Torna al menu</a>
+</header>
+<main>
+  <h1 #pageTitle tabindex="-1">Gestione utenti</h1>
+  @if (isAdmin()) {
+    <section aria-labelledby="event-title">
+      <h2 id="event-title">Seleziona evento</h2>
+      @if (eventsLoaded()) {
+        @if (eventi().length === 0) {
+          <p>Nessun evento disponibile.</p>
+        } @else {
+          <mat-form-field>
+            <mat-label>Evento</mat-label>
+            <mat-select [value]="selectedEventId()" [disabled]="pending() || creating()" (selectionChange)="changeEvent($event)">
+              @for (evento of eventi(); track evento.id) {
+                <mat-option [value]="evento.id">{{ evento.nome }}</mat-option>
+              }
+            </mat-select>
+            @if (creating()) {
+              <mat-hint>Salva o annulla la scheda prima di cambiare evento.</mat-hint>
+            }
+          </mat-form-field>
+        }
+      }
+    </section>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+    @if (isAdmin() && !eventsLoaded()) {
+      <button matButton="outlined" type="button" (click)="loadEvents()" [disabled]="pending()">Ricarica eventi</button>
+    } @else {
+      <button matButton="outlined" type="button" (click)="load()" [disabled]="pending()">Ricarica utenti</button>
+    }
+  }
+  @if (loaded()) {
+    <section aria-labelledby="users-title">
+      <h2 id="users-title">Utenti dell'evento {{ evento() }}</h2>
+      @if (message()) {
+        <p role="status">{{ message() }}</p>
+      }
+      @if (!creating()) {
+        <button #addButton matButton="filled" type="button" (click)="startCreate()" [disabled]="pending()">Aggiungi scheda</button>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="create()" class="create-form">
+          <h3>Nuova scheda</h3>
+          <p>Il nome giocatore proposto può cambiare se un'altra scheda viene creata prima del salvataggio.</p>
+          <mat-form-field>
+            <mat-label>Nome personaggio</mat-label>
+            <input #characterInput matInput formControlName="nome_personaggio" maxlength="150" required>
+            <mat-error>Inserisci il nome del personaggio.</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Nome giocatore</mat-label>
+            <input matInput formControlName="nome_giocatore" maxlength="150" required>
+            <mat-error>Inserisci il nome del giocatore.</mat-error>
+          </mat-form-field>
+          <div formGroupName="valori" class="create-fields">
+            @for (campo of campi(); track campo.id) {
+              @switch (campo.tipo) {
+                @case ('A') {
+                  <mat-checkbox [formControlName]="'' + campo.id">{{ campo.nome }}</mat-checkbox>
+                }
+                @case ('N') {
+                  <mat-form-field>
+                    <mat-label>{{ campo.nome }}</mat-label>
+                    <input matInput type="number" step="1" [min]="campo.minimo" [max]="campo.massimo"
+                      [formControlName]="'' + campo.id" required>
+                    <mat-hint>Intero da {{ campo.minimo }} a {{ campo.massimo }}</mat-hint>
+                    <mat-error>Inserisci un numero intero nell'intervallo indicato.</mat-error>
+                  </mat-form-field>
+                }
+                @case ('L') {
+                  <mat-form-field>
+                    <mat-label>{{ campo.nome }}</mat-label>
+                    <mat-select [formControlName]="'' + campo.id" required>
+                      @for (opzione of campo.opzioni; track opzione.id) {
+                        <mat-option [value]="opzione.id">{{ opzione.etichetta }}</mat-option>
+                      }
+                    </mat-select>
+                    <mat-error>Seleziona un valore.</mat-error>
+                  </mat-form-field>
+                }
+              }
+            }
+          </div>
+          <div class="form-actions">
+            <button matButton="filled" type="submit" [disabled]="pending()">Salva scheda</button>
+            <button matButton="outlined" type="button" (click)="cancelCreate()" [disabled]="pending()">Annulla</button>
+          </div>
+        </form>
+      }
+      <mat-form-field class="fields-select">
+        <mat-label>Colonne aggiuntive</mat-label>
+        <mat-select multiple [value]="selectedColumns()" (selectionChange)="changeFields($event)">
+          <mat-option value="giocatore">Nome giocatore</mat-option>
+          @for (campo of campi(); track campo.id) {
+            <mat-option [value]="'campo-' + campo.id">{{ campo.nome }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>Seleziona le colonne aggiuntive da visualizzare.</mat-hint>
+      </mat-form-field>
+      @if (schede().length === 0) {
+        <p>Nessun utente registrato per questo evento.</p>
+      } @else {
+        <p id="reorder-help">Trascina il titolo di una colonna per riordinarla.</p>
+        <p id="keyboard-reorder-help" class="visually-hidden">
+          Premi Invio o Spazio per attivare il riordino, usa le frecce sinistra e destra per spostare la colonna,
+          poi premi Invio, Spazio o Esc per terminare.
+        </p>
+        <p class="visually-hidden" role="status" aria-atomic="true">{{ reorderMessage() }}</p>
+        <ng-template #columnHeader let-key="key" let-name="name">
+          <button type="button" class="column-title" cdkDragHandle
+            [attr.aria-label]="'Riordina ' + name" [attr.aria-pressed]="keyboardColumn() === key"
+            aria-describedby="keyboard-reorder-help" (click)="toggleKeyboardReorder(key, $event)"
+            (keydown)="handleColumnKey(key, $event)" (blur)="endKeyboardReorder(key)"
+            (pointerdown)="endKeyboardReorder(key)">{{ name }}</button>
+        </ng-template>
+        <div class="table-container">
+          <table #usersTable mat-table [dataSource]="schede()" aria-label="Utenti registrati" aria-describedby="reorder-help"
+            cdkDropList cdkDropListOrientation="horizontal" cdkDropListElementContainer="thead tr"
+            [cdkDropListData]="columns()" (cdkDropListDropped)="dropColumn($event)">
+            <ng-container matColumnDef="personaggio">
+              <th mat-header-cell *matHeaderCellDef scope="col" cdkDrag cdkDragData="personaggio" data-column-id="personaggio">
+                <ng-container [ngTemplateOutlet]="columnHeader" [ngTemplateOutletContext]="{ key: 'personaggio', name: 'Nome personaggio' }" />
+              </th>
+              <td mat-cell *matCellDef="let scheda">{{ scheda.nome_personaggio }}</td>
+            </ng-container>
+            <ng-container matColumnDef="userid">
+              <th mat-header-cell *matHeaderCellDef scope="col" cdkDrag cdkDragData="userid" data-column-id="userid">
+                <ng-container [ngTemplateOutlet]="columnHeader" [ngTemplateOutletContext]="{ key: 'userid', name: 'Userid' }" />
+              </th>
+              <td mat-cell *matCellDef="let scheda">{{ scheda.userid }}</td>
+            </ng-container>
+            <ng-container matColumnDef="giocatore">
+              <th mat-header-cell *matHeaderCellDef scope="col" cdkDrag cdkDragData="giocatore" data-column-id="giocatore">
+                <ng-container [ngTemplateOutlet]="columnHeader" [ngTemplateOutletContext]="{ key: 'giocatore', name: 'Nome giocatore' }" />
+              </th>
+              <td mat-cell *matCellDef="let scheda">{{ scheda.nome_giocatore }}</td>
+            </ng-container>
+            @for (campo of selectedFields(); track campo.id) {
+              <ng-container [matColumnDef]="'campo-' + campo.id">
+                <th mat-header-cell *matHeaderCellDef scope="col" cdkDrag
+                  [cdkDragData]="'campo-' + campo.id" [attr.data-column-id]="'campo-' + campo.id">
+                  <ng-container [ngTemplateOutlet]="columnHeader"
+                    [ngTemplateOutletContext]="{ key: 'campo-' + campo.id, name: campo.nome }" />
+                </th>
+                <td mat-cell *matCellDef="let scheda">{{ fieldValue(scheda, campo) }}</td>
+              </ng-container>
+            }
+            <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+            <tr mat-row *matRowDef="let row; columns: columns()"></tr>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</main>
