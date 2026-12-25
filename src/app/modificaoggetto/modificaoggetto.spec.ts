@@ -32,7 +32,8 @@ describe('Modificaoggetto', () => {
     const fixture = setup('gestore', '7');
     http.expectOne('/lucisgest-api/oggetti.php?id=7').flush({
       evento: 'Festival', oggetto: {
-        id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012', domanda: null, r1: null, r2: null,
+        id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012',
+        domanda: null, r1: null, r2: null, enigma: null, soluzione: null, premio: null,
       },
       campi_numerici: [], attributi: [], liste: [], opzioni: [],
     });
@@ -66,7 +67,8 @@ describe('Modificaoggetto', () => {
     root.querySelector('form')!.dispatchEvent(new Event('submit'));
     const request = http.expectOne('/lucisgest-api/oggetti.php');
     expect(request.request.body).toEqual({
-      action: 'update', id: 7, nome: 'Nuovo nome', descrizione: 'Antico', domanda: null, r1: null, r2: null,
+      action: 'update', id: 7, nome: 'Nuovo nome', descrizione: 'Antico',
+      domanda: null, r1: null, r2: null, enigma: null, soluzione: null, premio: null,
     });
     request.flush({ ok: true });
     await fixture.whenStable();
@@ -81,7 +83,8 @@ describe('Modificaoggetto', () => {
     const fixture = setup('amministratore', '7', '4');
     http.expectOne('/lucisgest-api/oggetti.php?id=7&id_evento=4').flush({
       evento: 'Festival', oggetto: {
-        id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012', domanda: null, r1: null, r2: null,
+        id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012',
+        domanda: null, r1: null, r2: null, enigma: null, soluzione: null, premio: null,
       },
       campi_numerici: [], attributi: [], liste: [], opzioni: [],
     });
@@ -96,7 +99,7 @@ describe('Modificaoggetto', () => {
     const request = http.expectOne('/lucisgest-api/oggetti.php');
     expect(request.request.body).toEqual({
       action: 'update', id: 7, id_evento: 4, nome: 'Libro', descrizione: 'Nuova descrizione',
-      domanda: null, r1: null, r2: null,
+      domanda: null, r1: null, r2: null, enigma: null, soluzione: null, premio: null,
     });
     request.flush({ error: 'Oggetto non trovato' }, { status: 404, statusText: 'Not Found' });
     await fixture.whenStable();
@@ -128,13 +131,13 @@ describe('Modificaoggetto', () => {
     expect(root.querySelector<HTMLAnchorElement>('.back')?.getAttribute('href')).toBe('/gestioneoggetti');
   });
 
-  it('salva domanda e risposte e permette di cancellarle riportandole a null', async () => {
+  it('salva domanda, risposte, enigma, soluzione e premio e permette di cancellarli', async () => {
     const fixture = setup('gestore', '7');
     http.expectOne('/lucisgest-api/oggetti.php?id=7').flush({
       evento: 'Festival',
       oggetto: {
         id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012',
-        domanda: 'È antico?', r1: 'Sì', r2: 'No',
+        domanda: 'È antico?', r1: 'Sì', r2: 'No', enigma: 'Trova la chiave', soluzione: 'Nel cassetto', premio: 'Una moneta',
       },
       campi_numerici: [], attributi: [], liste: [],
       opzioni: [{ id: 9, id_campo: 5, campo: 'Condizione', tipo: 'N', valore: 3, testo: 'Apri la porta' }],
@@ -146,13 +149,17 @@ describe('Modificaoggetto', () => {
     const options = root.querySelector<HTMLElement>('.table-container')!;
     expect(root.querySelector('.question-form')).toBeNull();
     expect(summary.textContent).toContain('È antico?');
-    expect(summary.textContent).toContain('R1: Sì');
-    expect(summary.textContent).toContain('R2: No');
+    expect(summary.textContent).toContain('SI: Sì');
+    expect(summary.textContent).toContain('NO: No');
     expect(summary.cells).toHaveLength(4);
     expect(summary.cells[0].textContent).toContain('Domanda:');
-    expect(summary.cells[1].textContent).toContain('R1:');
-    expect(summary.cells[2].textContent).toContain('R2:');
+    expect(summary.cells[1].textContent).toContain('SI:');
+    expect(summary.cells[2].textContent).toContain('NO:');
     expect(summary.cells[3].querySelector('.clear-question')).not.toBeNull();
+    const enigmaSummary = root.querySelector<HTMLTableRowElement>('.enigma-summary')!;
+    expect(enigmaSummary.textContent).toContain('Trova la chiave');
+    expect(enigmaSummary.textContent).toContain('Nel cassetto');
+    expect(enigmaSummary.textContent).toContain('Una moneta');
     expect(options.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -161,6 +168,7 @@ describe('Modificaoggetto', () => {
     expect(request.request.body).toEqual({
       action: 'update', id: 7, nome: 'Libro', descrizione: 'Antico',
       domanda: null, r1: null, r2: null,
+      enigma: 'Trova la chiave', soluzione: 'Nel cassetto', premio: 'Una moneta',
     });
     request.flush({ ok: true });
     await fixture.whenStable();
@@ -174,6 +182,19 @@ describe('Modificaoggetto', () => {
     expect([domanda.value, r1.value, r2.value]).toEqual(['', '', '']);
     expect(root.querySelector('[role=status]')?.textContent).toContain('Domanda eliminata.');
 
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    root.querySelector<HTMLButtonElement>('.enigma-summary button')!.click();
+    request = http.expectOne('/lucisgest-api/oggetti.php');
+    expect(request.request.body).toEqual({
+      action: 'update', id: 7, nome: 'Libro', descrizione: 'Antico',
+      domanda: null, r1: null, r2: null, enigma: null, soluzione: null, premio: null,
+    });
+    request.flush({ ok: true });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('.enigma-summary')).toBeNull();
+    expect(root.querySelector('.enigma-form')).not.toBeNull();
+
     domanda.value = 'Ha valore storico?';
     domanda.dispatchEvent(new Event('input'));
     r1.value = 'Sì';
@@ -186,7 +207,7 @@ describe('Modificaoggetto', () => {
     request = http.expectOne('/lucisgest-api/oggetti.php');
     expect(request.request.body).toEqual({
       action: 'update', id: 7, nome: 'Libro', descrizione: 'Antico',
-      domanda: 'Ha valore storico?', r1: 'Sì', r2: 'No',
+      domanda: 'Ha valore storico?', r1: 'Sì', r2: 'No', enigma: null, soluzione: null, premio: null,
     });
     request.flush({ ok: true });
     await fixture.whenStable();
@@ -196,12 +217,67 @@ describe('Modificaoggetto', () => {
     vi.restoreAllMocks();
   });
 
+  it('salva enigma, soluzione e premio dopo le domande e nasconde il modulo', async () => {
+    const fixture = setup('gestore', '7');
+    http.expectOne('/lucisgest-api/oggetti.php?id=7').flush({
+      evento: 'Festival',
+      oggetto: {
+        id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012',
+        domanda: 'È antico?', r1: 'Sì', r2: 'No', enigma: null, soluzione: null, premio: null,
+      },
+      campi_numerici: [], attributi: [], liste: [], opzioni: [],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.question-form')).toBeNull();
+    const form = root.querySelector<HTMLFormElement>('.enigma-form')!;
+    for (const [id, value] of [['enigma', 'Trova la chiave'], ['soluzione', '  Nel cassetto  '], ['premio', 'Una moneta']]) {
+      const input = root.querySelector<HTMLInputElement>(`#${id}`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    fixture.detectChanges();
+    form.dispatchEvent(new Event('submit'));
+    const request = http.expectOne('/lucisgest-api/oggetti.php');
+    expect(request.request.body).toEqual({
+      action: 'update', id: 7, nome: 'Libro', descrizione: 'Antico',
+      domanda: 'È antico?', r1: 'Sì', r2: 'No',
+      enigma: 'Trova la chiave', soluzione: 'Nel cassetto', premio: 'Una moneta',
+    });
+    request.flush({ ok: true });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('.enigma-form')).toBeNull();
+    expect(root.querySelector('.enigma-summary')?.textContent).toContain('Trova la chiave');
+    expect(root.querySelector('.enigma-summary')?.textContent).toContain('Soluzione: Nel cassetto');
+  });
+
+  it('mostra l’enigma quando l’oggetto non ha domande né opzioni', async () => {
+    const fixture = setup('gestore', '7');
+    http.expectOne('/lucisgest-api/oggetti.php?id=7').flush({
+      evento: 'Festival',
+      oggetto: {
+        id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012',
+        domanda: null, r1: null, r2: null, enigma: 'Trova la chiave', soluzione: 'Nel cassetto', premio: 'Una moneta',
+      },
+      campi_numerici: [], attributi: [], liste: [], opzioni: [],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.question-summary')).toBeNull();
+    expect(root.querySelector('.enigma-summary')?.textContent).toContain('Trova la chiave');
+    expect(root.querySelector('.enigma-form')).toBeNull();
+  });
+
   it('elenca le opzioni e valida i limiti del campo selezionato prima di aggiungerne una', async () => {
     const fixture = setup('amministratore', '7', '4');
     http.expectOne('/lucisgest-api/oggetti.php?id=7&id_evento=4').flush({
       evento: 'Festival',
       oggetto: {
-        id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012', domanda: null, r1: null, r2: null,
+        id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012',
+        domanda: null, r1: null, r2: null, enigma: null, soluzione: null, premio: null,
       },
       campi_numerici: [
         { id: 5, nome: 'Forza', minimo: 2, massimo: 6 },

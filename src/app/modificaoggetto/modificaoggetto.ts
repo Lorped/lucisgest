@@ -19,6 +19,9 @@ interface Oggetto {
   domanda: string | null;
   r1: string | null;
   r2: string | null;
+  enigma: string | null;
+  soluzione: string | null;
+  premio: string | null;
 }
 
 interface Campo {
@@ -66,6 +69,11 @@ export class Modificaoggetto {
     return oggetto !== null && [oggetto.domanda, oggetto.r1, oggetto.r2]
       .some((value) => typeof value === 'string' && value.trim().length > 0);
   });
+  protected readonly hasEnigma = computed(() => {
+    const oggetto = this.oggetto();
+    return oggetto !== null && [oggetto.enigma, oggetto.soluzione, oggetto.premio]
+      .some((value) => typeof value === 'string' && value.trim().length > 0);
+  });
   protected readonly campi = signal<CampoNumerico[]>([]);
   protected readonly attributi = signal<Campo[]>([]);
   protected readonly liste = signal<CampoLista[]>([]);
@@ -100,6 +108,23 @@ export class Modificaoggetto {
     const values = this.questionFormValues();
     return oggetto !== null && (
       values.domanda !== (oggetto.domanda ?? '') || values.r1 !== (oggetto.r1 ?? '') || values.r2 !== (oggetto.r2 ?? '')
+    );
+  });
+  protected readonly enigmaForm = new FormGroup({
+    enigma: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1024)] }),
+    soluzione: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1024)] }),
+    premio: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1024)] }),
+  });
+  private readonly enigmaFormValues = toSignal(this.enigmaForm.valueChanges, {
+    initialValue: this.enigmaForm.getRawValue(),
+  });
+  protected readonly hasEnigmaChanges = computed(() => {
+    const oggetto = this.oggetto();
+    const values = this.enigmaFormValues();
+    return oggetto !== null && (
+      values.enigma !== (oggetto.enigma ?? '')
+      || values.soluzione !== (oggetto.soluzione ?? '')
+      || values.premio !== (oggetto.premio ?? '')
     );
   });
   protected readonly optionForm = new FormGroup({
@@ -171,6 +196,11 @@ export class Modificaoggetto {
         domanda: response.oggetto.domanda ?? '',
         r1: response.oggetto.r1 ?? '',
         r2: response.oggetto.r2 ?? '',
+      });
+      this.enigmaForm.setValue({
+        enigma: response.oggetto.enigma ?? '',
+        soluzione: response.oggetto.soluzione ?? '',
+        premio: response.oggetto.premio ?? '',
       });
     } catch (error) {
       this.showError(error);
@@ -288,6 +318,7 @@ export class Modificaoggetto {
         action: 'update', id: this.id, ...this.eventSelection(),
         ...values,
         domanda: oggetto.domanda, r1: oggetto.r1, r2: oggetto.r2,
+        enigma: oggetto.enigma, soluzione: oggetto.soluzione, premio: oggetto.premio,
       }));
       this.oggetto.update((oggetto) => oggetto === null ? null : { ...oggetto, ...values });
       this.form.setValue(values);
@@ -315,6 +346,7 @@ export class Modificaoggetto {
       await firstValueFrom(this.http.post('/lucisgest-api/oggetti.php', {
         action: 'update', id: this.id, ...this.eventSelection(),
         nome: oggetto.nome, descrizione: oggetto.descrizione, ...values,
+        enigma: oggetto.enigma, soluzione: oggetto.soluzione, premio: oggetto.premio,
       }));
       this.oggetto.update((item) => item === null ? null : { ...item, ...values });
       this.questionForm.setValue({
@@ -340,11 +372,70 @@ export class Modificaoggetto {
     try {
       await firstValueFrom(this.http.post('/lucisgest-api/oggetti.php', {
         action: 'update', id: this.id, ...this.eventSelection(),
-        nome: oggetto.nome, descrizione: oggetto.descrizione, domanda: null, r1: null, r2: null,
+        nome: oggetto.nome, descrizione: oggetto.descrizione,
+        domanda: null, r1: null, r2: null,
+        enigma: oggetto.enigma, soluzione: oggetto.soluzione, premio: oggetto.premio,
       }));
       this.oggetto.update((item) => item === null ? null : { ...item, domanda: null, r1: null, r2: null });
       this.questionForm.reset();
       this.message.set('Domanda eliminata.');
+    } catch (error) {
+      this.showError(error);
+    } finally {
+      this.setPending(false);
+    }
+  }
+
+  protected async saveEnigma(): Promise<void> {
+    const oggetto = this.oggetto();
+    if (this.pending() || !oggetto || this.id === null || this.enigmaForm.invalid || !this.hasEnigmaChanges()) return;
+    this.setPending(true);
+    this.error.set('');
+    this.message.set('');
+    const rawValues = this.enigmaForm.getRawValue();
+    const values = {
+      enigma: rawValues.enigma.trim() || null,
+      soluzione: rawValues.soluzione.trim() || null,
+      premio: rawValues.premio.trim() || null,
+    };
+    try {
+      await firstValueFrom(this.http.post('/lucisgest-api/oggetti.php', {
+        action: 'update', id: this.id, ...this.eventSelection(),
+        nome: oggetto.nome, descrizione: oggetto.descrizione,
+        domanda: oggetto.domanda, r1: oggetto.r1, r2: oggetto.r2, ...values,
+      }));
+      this.oggetto.update((item) => item === null ? null : { ...item, ...values });
+      this.enigmaForm.setValue({
+        enigma: values.enigma ?? '',
+        soluzione: values.soluzione ?? '',
+        premio: values.premio ?? '',
+      });
+      this.message.set('Enigma, soluzione e premio salvati.');
+    } catch (error) {
+      this.showError(error);
+    } finally {
+      this.setPending(false);
+    }
+  }
+
+  protected async clearEnigma(): Promise<void> {
+    const oggetto = this.oggetto();
+    if (this.pending() || !oggetto || this.id === null
+      || !window.confirm('Eliminare l’enigma, la soluzione e il premio associati?')) return;
+    this.setPending(true);
+    this.error.set('');
+    this.message.set('');
+    try {
+      await firstValueFrom(this.http.post('/lucisgest-api/oggetti.php', {
+        action: 'update', id: this.id, ...this.eventSelection(),
+        nome: oggetto.nome, descrizione: oggetto.descrizione,
+        domanda: oggetto.domanda, r1: oggetto.r1, r2: oggetto.r2,
+        enigma: null, soluzione: null, premio: null,
+      }));
+      this.oggetto.update((item) => item === null
+        ? null : { ...item, enigma: null, soluzione: null, premio: null });
+      this.enigmaForm.reset();
+      this.message.set('Enigma, soluzione e premio eliminati.');
     } catch (error) {
       this.showError(error);
     } finally {

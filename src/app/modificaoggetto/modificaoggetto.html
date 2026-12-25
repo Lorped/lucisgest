@@ -32,7 +32,7 @@
     </section>
     <section aria-labelledby="options-title">
       <h2 id="options-title" #optionsTitle tabindex="-1">Opzioni oggetto</h2>
-      @if (opzioni().length === 0 && !hasQuestion()) {
+      @if (opzioni().length === 0 && !hasQuestion() && !hasEnigma()) {
         <p>Nessuna opzione definita.</p>
       } @else {
         <div class="table-container">
@@ -61,6 +61,17 @@
                   <td>
                     <button matButton="outlined" class="clear-question" type="button" [disabled]="pending()"
                       aria-label="Cancella domanda e risposte" (click)="clearQuestion()">Cancella</button>
+                  </td>
+                </tr>
+              }
+              @if (hasEnigma()) {
+                <tr class="enigma-summary">
+                  <td><strong>Enigma:</strong> {{ item.enigma }}</td>
+                  <td><strong>Soluzione:</strong> {{ item.soluzione }}</td>
+                  <td><strong>Esito:</strong> {{ item.premio }}</td>
+                  <td>
+                    <button matButton="outlined" type="button" [disabled]="pending()"
+                      aria-label="Cancella enigma, soluzione e premio" (click)="clearEnigma()">Cancella</button>
                   </td>
                 </tr>
               }
@@ -185,6 +196,27 @@
             </mat-form-field>
             <button matButton="filled" type="submit"
               [disabled]="pending() || questionForm.invalid || !hasQuestionChanges()">Salva domanda e risposte</button>
+          </fieldset>
+        </form>
+      }
+      @if (!hasEnigma()) {
+        <h3>Enigma, soluzione e premio</h3>
+        <form class="enigma-form" [formGroup]="enigmaForm" (ngSubmit)="saveEnigma()" (input)="message.set('')">
+          <fieldset class="enigma-fields" [disabled]="pending()">
+            <mat-form-field>
+              <mat-label>Enigma</mat-label>
+              <input matInput id="enigma" formControlName="enigma" maxlength="1024">
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Soluzione</mat-label>
+              <input matInput id="soluzione" formControlName="soluzione" maxlength="1024">
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Esito</mat-label>
+              <input matInput id="premio" formControlName="premio" maxlength="1024">
+            </mat-form-field>
+            <button matButton="filled" type="submit"
+              [disabled]="pending() || enigmaForm.invalid || !hasEnigmaChanges()">Salva enigma</button>
           </fieldset>
         </form>
       }

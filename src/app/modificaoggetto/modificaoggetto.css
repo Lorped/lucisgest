@@ -15,14 +15,16 @@ th, td { padding: .75rem; border-bottom: 1px solid #b8c2cf; vertical-align: midd
 .option-fields { display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(8rem, .7fr) minmax(12rem, 2fr) auto; align-items: start; gap: .75rem; }
 .attribute-fields { display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(12rem, 2fr) auto; align-items: start; gap: .75rem; }
 .question-fields { display: grid; grid-template-columns: repeat(3, minmax(10rem, 1fr)) auto auto; align-items: center; gap: .75rem; }
-.question-fields mat-form-field { width: 100%; }
+.question-fields mat-form-field, .enigma-fields mat-form-field { width: 100%; }
 .question-summary button { margin: 0; }
+.enigma-summary button { margin: 0; }
 .option-form button, .attribute-form button, .list-form button { margin-top: .5rem; }
-.question-form button { white-space: nowrap; }
+.question-form button, .enigma-form button { white-space: nowrap; }
+.enigma-fields { display: grid; grid-template-columns: repeat(3, minmax(10rem, 1fr)) auto; align-items: center; gap: .75rem; }
 .error { color: #a31818; }
 .success { color: #14532d; }
 a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, h2:focus-visible { outline: 3px solid #185abc; outline-offset: 3px; }
 @media (max-width: 48rem) {
-  .option-fields, .attribute-fields, .question-fields { grid-template-columns: 1fr; }
-  .question-form button { white-space: normal; }
+  .option-fields, .attribute-fields, .question-fields, .enigma-fields { grid-template-columns: 1fr; }
+  .question-form button, .enigma-form button { white-space: normal; }
 }

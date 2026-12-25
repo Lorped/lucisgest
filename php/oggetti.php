@@ -83,7 +83,8 @@ try {
 
     if ($method === 'GET') {
         if ($objectId !== null) {
-            $statement = $db->prepare('SELECT id_oggetto AS id, barcode, nomeoggetto AS nome, descrizione, domanda, r1, r2
+            $statement = $db->prepare('SELECT id_oggetto AS id, barcode, nomeoggetto AS nome, descrizione,
+                domanda, r1, r2, enigma, soluzione, premio
                 FROM oggetto WHERE id_oggetto = ? AND id_evento = ?');
             $statement->bind_param('ii', $objectId, $eventId);
             $statement->execute();
@@ -139,7 +140,8 @@ try {
             respond(200, ['evento' => $evento['nome'], 'oggetto' => $oggetto,
                 'campi_numerici' => $campi, 'attributi' => $attributi, 'liste' => array_values($liste), 'opzioni' => $opzioni]);
         }
-        $statement = $db->prepare('SELECT id_oggetto AS id, barcode, nomeoggetto AS nome, descrizione, domanda, r1, r2
+        $statement = $db->prepare('SELECT id_oggetto AS id, barcode, nomeoggetto AS nome, descrizione,
+            domanda, r1, r2, enigma, soluzione, premio
             FROM oggetto WHERE id_evento = ? ORDER BY id_oggetto DESC');
         $statement->bind_param('i', $eventId);
         $statement->execute();
@@ -193,11 +195,11 @@ try {
         }
     }
     if ($action === 'update') {
-        foreach (['domanda', 'r1', 'r2'] as $field) {
+        foreach (['domanda', 'r1', 'r2', 'enigma', 'soluzione', 'premio'] as $field) {
             if (!array_key_exists($field, $input)
                 || ($input[$field] !== null && (!is_string($input[$field])
                     || !preg_match('/^.{1,1024}$/usD', trim($input[$field]))))) {
-                respond(400, ['error' => 'Domanda e risposte non valide']);
+                respond(400, ['error' => 'Domanda, risposte, enigma, soluzione o premio non validi']);
             }
             $input[$field] = $input[$field] === null ? null : trim($input[$field]);
         }
@@ -246,9 +248,13 @@ try {
     }
     if ($action === 'update') {
         $statement = $db->prepare('UPDATE oggetto
-            SET nomeoggetto = ?, descrizione = ?, domanda = ?, r1 = ?, r2 = ?
+            SET nomeoggetto = ?, descrizione = ?, domanda = ?, r1 = ?, r2 = ?, enigma = ?, soluzione = ?, premio = ?
             WHERE id_oggetto = ? AND id_evento = ?');
-        $statement->bind_param('sssssii', $nome, $descrizione, $input['domanda'], $input['r1'], $input['r2'], $input['id'], $eventId);
+        $statement->bind_param(
+            'ssssssssii',
+            $nome, $descrizione, $input['domanda'], $input['r1'], $input['r2'],
+            $input['enigma'], $input['soluzione'], $input['premio'], $input['id'], $eventId,
+        );
         $statement->execute();
         $db->commit();
         $inTransaction = false;

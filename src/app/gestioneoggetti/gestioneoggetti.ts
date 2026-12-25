@@ -21,6 +21,9 @@ interface Oggetto {
   domanda: string | null;
   r1: string | null;
   r2: string | null;
+  enigma: string | null;
+  soluzione: string | null;
+  premio: string | null;
   opzioni: OpzioneOggetto[];
 }
 
