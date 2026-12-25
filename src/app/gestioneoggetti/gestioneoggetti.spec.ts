@@ -49,7 +49,10 @@ describe('Gestioneoggetti', () => {
     request.flush({ id: 7, barcode: '123456789012' });
     await Promise.resolve();
     http.expectOne('/lucisgest-api/oggetti.php').flush({
-      evento: 'Festival', oggetti: [{ id: 7, nome: 'Lanterna', descrizione: 'Una luce', barcode: '123456789012', opzioni: [] }],
+      evento: 'Festival', oggetti: [{
+        id: 7, nome: 'Lanterna', descrizione: 'Una luce', barcode: '123456789012',
+        domanda: null, r1: null, r2: null, opzioni: [],
+      }],
     });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -98,7 +101,10 @@ describe('Gestioneoggetti', () => {
     TestBed.inject(AuthService).user.set({ id: 1, userid: 'gestore', ruolo: 'gestore' });
     const fixture = TestBed.createComponent(Gestioneoggetti);
     http.expectOne('/lucisgest-api/oggetti.php').flush({
-      evento: 'Festival', oggetti: [{ id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012', opzioni: [] }],
+      evento: 'Festival', oggetti: [{
+        id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012',
+        domanda: null, r1: null, r2: null, opzioni: [],
+      }],
     });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -130,7 +136,10 @@ describe('Gestioneoggetti', () => {
     const root: HTMLElement = fixture.nativeElement;
     setValue(root.querySelector<HTMLSelectElement>('#selected-event')!, '4');
     http.expectOne('/lucisgest-api/oggetti.php?id_evento=4').flush({
-      evento: 'Festival', oggetti: [{ id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012', opzioni: [] }],
+      evento: 'Festival', oggetti: [{
+        id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012',
+        domanda: null, r1: null, r2: null, opzioni: [],
+      }],
     });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -152,7 +161,7 @@ describe('Gestioneoggetti', () => {
     expect(root.textContent).toContain('Nessun oggetto definito.');
   });
 
-  it('mostra ogni opzione nella riga successiva al proprio oggetto', async () => {
+  it('mostra opzioni e domanda dopo le opzioni solo per gli oggetti valorizzati', async () => {
     TestBed.inject(AuthService).user.set({ id: 1, userid: 'gestore', ruolo: 'gestore' });
     const fixture = TestBed.createComponent(Gestioneoggetti);
     http.expectOne('/lucisgest-api/oggetti.php').flush({
@@ -160,20 +169,24 @@ describe('Gestioneoggetti', () => {
       oggetti: [
         {
           id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012',
+          domanda: 'È antico?', r1: 'Sì', r2: 'No',
           opzioni: [
             { id: 1, id_campo: 4, campo: 'Forza', tipo: 'N', valore: 0, testo: 'Apri la porta' },
             { id: 2, id_campo: 5, campo: 'Coraggioso', tipo: 'A', valore: 1, testo: 'Entra' },
             { id: 3, id_campo: 6, campo: 'Colore', tipo: 'L', valore: 2, valore_etichetta: 'Blu', testo: 'Scegli' },
           ],
         },
-        { id: 8, nome: 'Lanterna', descrizione: 'Una luce', barcode: '123456789013', opzioni: [] },
+        {
+          id: 8, nome: 'Lanterna', descrizione: 'Una luce', barcode: '123456789013',
+          domanda: null, r1: null, r2: null, opzioni: [],
+        },
       ],
     });
     await fixture.whenStable();
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     const rows = root.querySelectorAll<HTMLTableRowElement>('tbody tr');
-    expect(rows.length).toBe(5);
+    expect(rows.length).toBe(6);
     expect(rows[0].textContent).toContain('Libro');
     expect(rows[0].querySelectorAll('td').length).toBe(5);
     expect(rows[1].textContent).toContain('Forza');
@@ -185,7 +198,11 @@ describe('Gestioneoggetti', () => {
     expect(rows[3].textContent).toContain('Colore');
     expect(rows[3].textContent).toContain('Valore: Blu');
     expect(rows[3].textContent).toContain('Scegli');
-    expect(rows[4].textContent).toContain('Lanterna');
+    expect(rows[4].querySelector('.question-details')?.textContent).toContain('Domanda: È antico?');
+    expect(rows[4].querySelector('.question-details')?.textContent).toContain('R1: Sì');
+    expect(rows[4].querySelector('.question-details')?.textContent).toContain('R2: No');
+    expect(rows[5].textContent).toContain('Lanterna');
+    expect(rows[5].querySelector('.question-row, .question-details')).toBeNull();
     expect(root.querySelectorAll('tbody')[1].querySelectorAll('.option-row').length).toBe(0);
   });
 });

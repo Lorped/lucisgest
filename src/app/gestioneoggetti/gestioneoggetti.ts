@@ -18,6 +18,9 @@ interface Oggetto {
   barcode: string;
   nome: string;
   descrizione: string;
+  domanda: string | null;
+  r1: string | null;
+  r2: string | null;
   opzioni: OpzioneOggetto[];
 }
 

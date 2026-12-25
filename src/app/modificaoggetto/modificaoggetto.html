@@ -32,7 +32,7 @@
     </section>
     <section aria-labelledby="options-title">
       <h2 id="options-title" #optionsTitle tabindex="-1">Opzioni oggetto</h2>
-      @if (opzioni().length === 0) {
+      @if (opzioni().length === 0 && !hasQuestion()) {
         <p>Nessuna opzione definita.</p>
       } @else {
         <div class="table-container">
@@ -50,6 +50,17 @@
                     <button matButton="outlined" type="button" [disabled]="pending()"
                       [attr.aria-label]="'Elimina opzione ' + opzione.testo + ', ' + opzione.campo + ', valore ' + valoreOpzione(opzione)"
                       (click)="removeOption(opzione)">Elimina</button>
+                  </td>
+                </tr>
+              }
+              @if (hasQuestion()) {
+                <tr class="question-summary">
+                  <td><strong>Domanda:</strong> {{ item.domanda }}</td>
+                  <td><strong>SI:</strong> {{ item.r1 }}</td>
+                  <td><strong>NO:</strong> {{ item.r2 }}</td>
+                  <td>
+                    <button matButton="outlined" class="clear-question" type="button" [disabled]="pending()"
+                      aria-label="Cancella domanda e risposte" (click)="clearQuestion()">Cancella</button>
                   </td>
                 </tr>
               }
@@ -150,6 +161,30 @@
               <mat-error>Inserisci un testo valido.</mat-error>
             </mat-form-field>
             <button matButton="filled" type="submit" [disabled]="pending() || listForm.invalid || !selectedListValue()">Aggiungi</button>
+          </fieldset>
+        </form>
+      }
+      @if (!hasQuestion()) {
+        <h3>Domanda e risposte</h3>
+        <form class="question-form" [formGroup]="questionForm" (ngSubmit)="saveQuestion()" (input)="message.set('')">
+          <fieldset class="question-fields" [disabled]="pending()">
+            <mat-form-field>
+              <mat-label>Domanda</mat-label>
+              <input matInput id="domanda" formControlName="domanda" maxlength="1024">
+              <mat-error>Massimo 1024 caratteri.</mat-error>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>SI</mat-label>
+              <input matInput id="r1" formControlName="r1" maxlength="1024">
+              <mat-error>Massimo 1024 caratteri.</mat-error>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>NO</mat-label>
+              <input matInput id="r2" formControlName="r2" maxlength="1024">
+              <mat-error>Massimo 1024 caratteri.</mat-error>
+            </mat-form-field>
+            <button matButton="filled" type="submit"
+              [disabled]="pending() || questionForm.invalid || !hasQuestionChanges()">Salva domanda e risposte</button>
           </fieldset>
         </form>
       }

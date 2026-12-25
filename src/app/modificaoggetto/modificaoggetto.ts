@@ -16,6 +16,9 @@ interface Oggetto {
   barcode: string;
   nome: string;
   descrizione: string;
+  domanda: string | null;
+  r1: string | null;
+  r2: string | null;
 }
 
 interface Campo {
@@ -58,6 +61,11 @@ export class Modificaoggetto {
   protected readonly evento = signal('');
   protected readonly error = signal('');
   protected readonly message = signal('');
+  protected readonly hasQuestion = computed(() => {
+    const oggetto = this.oggetto();
+    return oggetto !== null && [oggetto.domanda, oggetto.r1, oggetto.r2]
+      .some((value) => typeof value === 'string' && value.trim().length > 0);
+  });
   protected readonly campi = signal<CampoNumerico[]>([]);
   protected readonly attributi = signal<Campo[]>([]);
   protected readonly liste = signal<CampoLista[]>([]);
@@ -78,6 +86,21 @@ export class Modificaoggetto {
     const oggetto = this.oggetto();
     const values = this.formValues();
     return oggetto !== null && (values.nome !== oggetto.nome || values.descrizione !== oggetto.descrizione);
+  });
+  protected readonly questionForm = new FormGroup({
+    domanda: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1024)] }),
+    r1: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1024)] }),
+    r2: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1024)] }),
+  });
+  private readonly questionFormValues = toSignal(this.questionForm.valueChanges, {
+    initialValue: this.questionForm.getRawValue(),
+  });
+  protected readonly hasQuestionChanges = computed(() => {
+    const oggetto = this.oggetto();
+    const values = this.questionFormValues();
+    return oggetto !== null && (
+      values.domanda !== (oggetto.domanda ?? '') || values.r1 !== (oggetto.r1 ?? '') || values.r2 !== (oggetto.r2 ?? '')
+    );
   });
   protected readonly optionForm = new FormGroup({
     id_campo: new FormControl<number | null>(null, Validators.required),
@@ -140,7 +163,15 @@ export class Modificaoggetto {
       this.attributi.set(response.attributi);
       this.liste.set(response.liste);
       this.opzioni.set(response.opzioni);
-      this.form.setValue({ nome: response.oggetto.nome, descrizione: response.oggetto.descrizione });
+      this.form.setValue({
+        nome: response.oggetto.nome,
+        descrizione: response.oggetto.descrizione,
+      });
+      this.questionForm.setValue({
+        domanda: response.oggetto.domanda ?? '',
+        r1: response.oggetto.r1 ?? '',
+        r2: response.oggetto.r2 ?? '',
+      });
     } catch (error) {
       this.showError(error);
     } finally {
@@ -250,14 +281,70 @@ export class Modificaoggetto {
     this.message.set('');
     const rawValues = this.form.getRawValue();
     const values = { nome: rawValues.nome.trim(), descrizione: rawValues.descrizione.trim() };
+    const oggetto = this.oggetto();
+    if (!oggetto) return;
     try {
       await firstValueFrom(this.http.post('/lucisgest-api/oggetti.php', {
         action: 'update', id: this.id, ...this.eventSelection(),
         ...values,
+        domanda: oggetto.domanda, r1: oggetto.r1, r2: oggetto.r2,
       }));
       this.oggetto.update((oggetto) => oggetto === null ? null : { ...oggetto, ...values });
       this.form.setValue(values);
       this.message.set('Oggetto modificato.');
+    } catch (error) {
+      this.showError(error);
+    } finally {
+      this.setPending(false);
+    }
+  }
+
+  protected async saveQuestion(): Promise<void> {
+    const oggetto = this.oggetto();
+    if (this.pending() || !oggetto || this.id === null || this.questionForm.invalid || !this.hasQuestionChanges()) return;
+    this.setPending(true);
+    this.error.set('');
+    this.message.set('');
+    const rawValues = this.questionForm.getRawValue();
+    const values = {
+      domanda: rawValues.domanda.trim() || null,
+      r1: rawValues.r1.trim() || null,
+      r2: rawValues.r2.trim() || null,
+    };
+    try {
+      await firstValueFrom(this.http.post('/lucisgest-api/oggetti.php', {
+        action: 'update', id: this.id, ...this.eventSelection(),
+        nome: oggetto.nome, descrizione: oggetto.descrizione, ...values,
+      }));
+      this.oggetto.update((item) => item === null ? null : { ...item, ...values });
+      this.questionForm.setValue({
+        domanda: values.domanda ?? '',
+        r1: values.r1 ?? '',
+        r2: values.r2 ?? '',
+      });
+      this.message.set('Domanda e risposte salvate.');
+    } catch (error) {
+      this.showError(error);
+    } finally {
+      this.setPending(false);
+    }
+  }
+
+  protected async clearQuestion(): Promise<void> {
+    const oggetto = this.oggetto();
+    if (this.pending() || !oggetto || this.id === null
+      || !window.confirm('Eliminare la domanda e le risposte associate?')) return;
+    this.setPending(true);
+    this.error.set('');
+    this.message.set('');
+    try {
+      await firstValueFrom(this.http.post('/lucisgest-api/oggetti.php', {
+        action: 'update', id: this.id, ...this.eventSelection(),
+        nome: oggetto.nome, descrizione: oggetto.descrizione, domanda: null, r1: null, r2: null,
+      }));
+      this.oggetto.update((item) => item === null ? null : { ...item, domanda: null, r1: null, r2: null });
+      this.questionForm.reset();
+      this.message.set('Domanda eliminata.');
     } catch (error) {
       this.showError(error);
     } finally {

@@ -110,6 +110,24 @@
                     </td>
                   </tr>
                 }
+                @if (oggetto.domanda !== null || oggetto.r1 !== null || oggetto.r2 !== null) {
+                  <tr class="question-row">
+                    <td colspan="5">
+                      <span class="visually-hidden">Domanda e risposte dell'oggetto {{ oggetto.nome }}.</span>
+                      <div class="question-details">
+                        @if (oggetto.domanda !== null) {
+                          <span><strong>Domanda:</strong> {{ oggetto.domanda }}</span>
+                        }
+                        @if (oggetto.r1 !== null) {
+                          <span><strong>SI:</strong> {{ oggetto.r1 }}</span>
+                        }
+                        @if (oggetto.r2 !== null) {
+                          <span><strong>NO:</strong> {{ oggetto.r2 }}</span>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
               </tbody>
             }
           </table>
