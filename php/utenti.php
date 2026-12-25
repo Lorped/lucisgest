@@ -189,8 +189,12 @@ try {
         respond(201, ['ok' => true]);
     }
 
-    $statement = $db->prepare('SELECT id_scheda AS id, nome_personaggio, userid, nome_giocatore
-        FROM scheda WHERE id_evento = ? ORDER BY nome_personaggio, id_scheda');
+    $statement = $db->prepare("SELECT id, nome_personaggio, userid, nome_giocatore
+        FROM (SELECT id_scheda AS id, nome_personaggio, userid, nome_giocatore,
+            CASE WHEN REGEXP_LIKE(userid, CONCAT('^ev', id_evento, '-id[1-9][0-9]*$'), 'c')
+                THEN SUBSTRING_INDEX(userid, '-id', -1) END AS progressivo
+            FROM scheda WHERE id_evento = ?) AS elenco
+        ORDER BY progressivo IS NULL, CHAR_LENGTH(progressivo), progressivo, userid, id");
     $statement->bind_param('i', $eventId);
     $statement->execute();
     $schede = [];

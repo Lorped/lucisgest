@@ -69,6 +69,8 @@ escludere i valori delle opzioni esistenti.
 
 La gestione utenti elenca i nomi dei personaggi e gli userid delle schede
 dell'evento associato al gestore; gli amministratori selezionano un evento.
+Le schede con userid nel formato `evX-idY` sono ordinate per progressivo
+numerico crescente, seguite dagli eventuali altri userid in ordine testuale.
 Il nome giocatore è inizialmente visibile e può essere nascosto. È possibile
 scegliere anche i campi dell'evento da aggiungere come colonne. Per le
 liste si mostra l'etichetta, per gli attributi la presenza indica sì e
