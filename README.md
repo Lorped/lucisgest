@@ -9,7 +9,8 @@ Per avviare Angular, dalla directory `lucisgest` eseguire `npm start`.
 Il server Angular inoltra `/lucisgest-api` al server web attraverso `proxy.conf.json`.
 In produzione pubblicare Angular e l'API sulla stessa origine HTTPS, mantenendo
 `/lucisgest-api/auth.php`, `/lucisgest-api/eventi.php`, `/lucisgest-api/campi.php`,
-`/lucisgest-api/oggetti.php` e `/lucisgest-api/utenti.php` disponibili e
+`/lucisgest-api/oggetti.php`, `/lucisgest-api/utenti.php` e
+`/lucisgest-api/password.php` disponibili e
 proteggendo le API gestionali con controlli di sessione e autorizzazione lato
 server. Configurare anche limiti ai tentativi
 di accesso sul server.
@@ -87,6 +88,19 @@ riutilizzato. Il nome giocatore proposto è `PlayerY` e può essere modificato;
 se non viene modificato, usa il progressivo effettivo al salvataggio. La
 password numerica è generata casualmente dal server e ne viene conservato
 soltanto l'hash. La creazione della prima scheda blocca l'aggiunta di campi.
+
+### Gestione password
+
+Il gestore può reimpostare le password delle schede del proprio evento;
+l'amministratore sceglie l'evento. Il reset collettivo richiede conferma ed è
+atomico: per ogni userid genera una password composta dall'userid e quattro
+cifre casuali, separate da un trattino. Per esempio, `ev1-id2-0042`. La
+tabella delle password generate è visibile soltanto nella pagina corrente.
+Nel database viene salvato esclusivamente l'hash. Le password inserite e quelle
+generate devono rispettare il limite di 72 byte; un userid troppo lungo
+impedisce il reset collettivo senza modificare alcuna scheda.
+Questo formato ha solo 10.000 combinazioni per userid ed è debole: è essenziale
+proteggere l'accesso e applicare limiti ai tentativi di autenticazione.
 
 ## Verifica
 Per verificare il progetto eseguire `npm run build` e `npm test -- --watch=false`.
