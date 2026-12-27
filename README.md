@@ -66,6 +66,19 @@ una riga sotto l'oggetto nell'elenco, con campo, valore e testo associato.
 Un campo usato da opzioni non può essere eliminato; i suoi limiti non possono
 escludere i valori delle opzioni esistenti.
 
+### Selezione oggetti per la stampa
+
+La pagina Stampa oggetti mostra gli oggetti dell'evento associato al gestore;
+gli amministratori scelgono l'evento. Si possono selezionare singoli oggetti o
+tutti e indicare una quantità intera da 1 a 10. Il pulsante invia in una nuova
+scheda una richiesta POST a `/lucisgest-api/stampaoggetti.php`: `righe`
+contiene un array JSON di oggetti con `id_oggetto`
+e `quantita`; per gli amministratori viene inviato anche `id_evento`.
+Lo script verifica la sessione, la selezione, le quantità e l'appartenenza
+degli oggetti all'evento; usa BaconQrCode per incorporare i QR SVG nei
+cartellini, senza file temporanei. I dati della selezione sono usati direttamente
+e la tabella `prestampa` non viene letta o modificata.
+
 ### Gestione utenti
 
 La gestione utenti elenca i nomi dei personaggi e gli userid delle schede

@@ -1,0 +1,104 @@
+<header>
+  <strong>LUCISGEST</strong>
+  <a routerLink="/gestione">Torna al menu</a>
+</header>
+<main>
+  <h1 #pageTitle tabindex="-1">Selezione oggetti per la stampa</h1>
+  @if (isAdmin()) {
+    <mat-card>
+      <mat-card-content>
+        <h2>Seleziona evento</h2>
+        @if (eventiCaricati()) {
+          @if (eventi().length === 0) {
+            <p>Nessun evento disponibile.</p>
+          } @else {
+            <mat-form-field class="evento">
+              <mat-label>Evento</mat-label>
+              <mat-select [value]="eventoSelezionato()" [disabled]="caricamento()"
+                (selectionChange)="cambiaEvento($event)">
+                @for (item of eventi(); track item.id) {
+                  <mat-option [value]="item.id">{{ item.nome }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+  @if (caricamento()) {
+    <p role="status">Caricamento in corso...</p>
+  }
+  @if (errore()) {
+    <p class="error" role="alert">{{ errore() }}</p>
+    @if (isAdmin() && !eventiCaricati()) {
+      <button mat-button type="button" (click)="caricaEventi()" [disabled]="caricamento()">Ricarica eventi</button>
+    } @else {
+      <button mat-button type="button" (click)="caricaOggetti()" [disabled]="caricamento()">Ricarica oggetti</button>
+    }
+  }
+  @if (caricati()) {
+    <mat-card>
+      <mat-card-title>Oggetti di {{ evento() }}</mat-card-title>
+      <mat-card-content>
+        @if (righe().length === 0) {
+          <p>Nessun oggetto disponibile per questo evento.</p>
+        } @else {
+          <form action="/lucisgest-api/stampaoggetti.php" method="post" target="_blank">
+            <input type="hidden" name="righe" [value]="datiStampa()">
+            @if (isAdmin()) {
+              <input type="hidden" name="id_evento" [value]="eventoSelezionato()">
+            }
+            <p>Seleziona gli oggetti e indica una quantità da 1 a 10 per ciascuno.</p>
+            <button mat-flat-button type="submit" [disabled]="!validi() || caricamento()">
+              Stampa oggetti
+            </button>
+            @if (selezionati().length > 0 && !validi()) {
+              <p class="error" role="alert">La quantità di ogni oggetto selezionato deve essere un numero intero da 1 a 10.</p>
+            }
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <mat-checkbox [checked]="tuttiSelezionati()"
+                        [indeterminate]="selezionati().length > 0 && !tuttiSelezionati()"
+                        (change)="selezionaTutti($event.checked)" aria-label="Seleziona tutti gli oggetti">
+                      </mat-checkbox>
+                    </th>
+                    <th scope="col">ID</th>
+                    <th scope="col">Nome oggetto</th>
+                    <th scope="col">Quantità</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (riga of righe(); track riga.id) {
+                    <tr>
+                      <td>
+                        <mat-checkbox [checked]="riga.selezionato"
+                          (change)="seleziona(riga.id, $event.checked)"
+                          [aria-label]="'Seleziona ' + riga.nome">
+                        </mat-checkbox>
+                      </td>
+                      <td>{{ riga.id }}</td>
+                      <td>{{ riga.nome }}</td>
+                      <td>
+                        <mat-form-field class="quantita">
+                          <mat-label>Quantità</mat-label>
+                          <input #quantita matInput type="number" min="1" max="10" step="1"
+                            [value]="riga.quantita" [disabled]="!riga.selezionato"
+                            [attr.aria-label]="'Quantità per ' + riga.nome"
+                            (input)="cambiaQuantita(riga.id, quantita)">
+                        </mat-form-field>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </form>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+</main>

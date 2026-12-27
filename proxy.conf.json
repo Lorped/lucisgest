@@ -2,5 +2,9 @@
   "/lucisgest-api": {
     "target": "http://127.0.0.1",
     "secure": false
+  },
+  "/assets": {
+    "target": "http://127.0.0.1",
+    "secure": false
   }
 }
