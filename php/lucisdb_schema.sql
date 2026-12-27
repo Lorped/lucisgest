@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Creato il: Dic 24, 2026 alle 13:39
+-- Creato il: Dic 27, 2026 alle 16:48
 -- Versione del server: 8.4.13-0ubuntu0.26.04.1
 -- Versione PHP: 8.5.4
 
@@ -102,6 +102,21 @@ CREATE TABLE `opzione_oggetto` (
 -- --------------------------------------------------------
 
 --
+-- Struttura della tabella `scansione`
+--
+
+CREATE TABLE `scansione` (
+  `id_scheda` bigint UNSIGNED NOT NULL,
+  `id_oggetto` int NOT NULL,
+  `data_scansione` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `esito` json NOT NULL,
+  `enigma_risolto` tinyint(1) NOT NULL DEFAULT '0',
+  `premio_enigma` varchar(1024) COLLATE utf8mb4_unicode_ci DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Struttura della tabella `scheda`
 --
 
@@ -138,7 +153,7 @@ CREATE TABLE `valore_scheda` (
   `id_evento` int UNSIGNED NOT NULL,
   `id_campo` int UNSIGNED NOT NULL,
   `tipo` char(1) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  `valore_numerico` decimal(18,4) DEFAULT NULL,
+  `valore_numerico` int DEFAULT NULL,
   `id_opzione` int UNSIGNED DEFAULT NULL
 ) ;
 
@@ -188,12 +203,20 @@ ALTER TABLE `opzione_oggetto`
   ADD KEY `fk_opzione_oggetto_campo` (`id_campo`);
 
 --
+-- Indici per le tabelle `scansione`
+--
+ALTER TABLE `scansione`
+  ADD PRIMARY KEY (`id_scheda`,`id_oggetto`),
+  ADD KEY `fk_scansione_oggetto` (`id_oggetto`);
+
+--
 -- Indici per le tabelle `scheda`
 --
 ALTER TABLE `scheda`
   ADD PRIMARY KEY (`id_scheda`),
   ADD UNIQUE KEY `uq_scheda_accesso` (`id_evento`,`userid`),
-  ADD UNIQUE KEY `uq_scheda_evento` (`id_scheda`,`id_evento`);
+  ADD UNIQUE KEY `uq_scheda_evento` (`id_scheda`,`id_evento`),
+  ADD UNIQUE KEY `uq_scheda_userid` (`userid`);
 
 --
 -- Indici per le tabelle `utente`
@@ -285,6 +308,13 @@ ALTER TABLE `opzione_campo`
 ALTER TABLE `opzione_oggetto`
   ADD CONSTRAINT `fk_opzione_oggetto` FOREIGN KEY (`id_oggetto`) REFERENCES `oggetto` (`id_oggetto`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   ADD CONSTRAINT `fk_opzione_oggetto_campo` FOREIGN KEY (`id_campo`) REFERENCES `campo_evento` (`id_campo`) ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+--
+-- Limiti per la tabella `scansione`
+--
+ALTER TABLE `scansione`
+  ADD CONSTRAINT `fk_scansione_oggetto` FOREIGN KEY (`id_oggetto`) REFERENCES `oggetto` (`id_oggetto`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_scansione_scheda` FOREIGN KEY (`id_scheda`) REFERENCES `scheda` (`id_scheda`) ON DELETE CASCADE;
 
 --
 -- Limiti per la tabella `scheda`
