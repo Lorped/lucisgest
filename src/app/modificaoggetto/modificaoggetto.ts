@@ -5,7 +5,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth.service';
@@ -22,6 +22,18 @@ interface Oggetto {
   enigma: string | null;
   soluzione: string | null;
   premio: string | null;
+}
+
+interface Frammento {
+  id: number;
+  nome: string;
+  completamento: string;
+  membri: { id: number; nome: string }[];
+}
+
+interface OggettoCollegabile {
+  id: number;
+  nome: string;
 }
 
 interface Campo {
@@ -56,6 +68,9 @@ export class Modificaoggetto {
   private readonly injector = inject(Injector);
   private readonly pageTitle = viewChild.required<ElementRef<HTMLHeadingElement>>('pageTitle');
   private readonly optionsTitle = viewChild<ElementRef<HTMLHeadingElement>>('optionsTitle');
+  private readonly fragmentSelect = viewChild<MatSelect>('fragmentSelect');
+  private readonly removeFragmentButton = viewChild<ElementRef<HTMLButtonElement>>('removeFragmentButton');
+  private readonly fragmentDeleteButton = viewChild<ElementRef<HTMLButtonElement>>('fragmentDeleteButton');
   private readonly id = this.parseId(this.route.snapshot.paramMap.get('id'), 2147483647);
   protected readonly eventId = this.auth.user()?.ruolo === 'amministratore'
     ? this.parseId(this.route.snapshot.queryParamMap.get('id_evento'), 4294967295) : null;
@@ -64,6 +79,28 @@ export class Modificaoggetto {
   protected readonly evento = signal('');
   protected readonly error = signal('');
   protected readonly message = signal('');
+  protected readonly frammento = signal<Frammento | null>(null);
+  protected readonly oggettiCollegabili = signal<OggettoCollegabile[]>([]);
+  protected readonly stagedFragmentIds = signal<number[]>([]);
+  protected readonly selectedFragmentIds = signal<number[]>([]);
+  protected readonly fragmentForm = new FormGroup({
+    nomegruppo: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(150), (control) => control.value.trim() ? null : { blank: true }],
+    }),
+    completamento: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(1024), (control) => control.value.trim() ? null : { blank: true }],
+    }),
+  });
+  protected readonly selectedFragmentObjects = computed(() => {
+    const selectedIds = this.selectedFragmentIds();
+    return this.oggettiCollegabili().filter((oggetto) => selectedIds.includes(oggetto.id));
+  });
+  protected readonly selectableFragmentObjects = computed(() => {
+    const selectedIds = this.selectedFragmentIds();
+    return this.oggettiCollegabili().filter((oggetto) => !selectedIds.includes(oggetto.id));
+  });
   protected readonly hasQuestion = computed(() => {
     const oggetto = this.oggetto();
     return oggetto !== null && [oggetto.domanda, oggetto.r1, oggetto.r2]
@@ -177,7 +214,8 @@ export class Modificaoggetto {
     try {
       const response = await firstValueFrom(this.http.get<{
         evento: string; oggetto: Oggetto; campi_numerici: CampoNumerico[]; attributi: Campo[];
-        liste: CampoLista[]; opzioni: OpzioneOggetto[];
+        liste: CampoLista[]; opzioni: OpzioneOggetto[]; frammento?: Frammento | null;
+        oggetti_collegabili?: OggettoCollegabile[];
       }>(
         '/lucisgest-api/oggetti.php',
         { params: { id: this.id, ...this.eventSelection() } },
@@ -188,6 +226,11 @@ export class Modificaoggetto {
       this.attributi.set(response.attributi);
       this.liste.set(response.liste);
       this.opzioni.set(response.opzioni);
+      this.frammento.set(response.frammento ?? null);
+      this.oggettiCollegabili.set(response.oggetti_collegabili ?? []);
+      this.stagedFragmentIds.set([]);
+      this.selectedFragmentIds.set([]);
+      this.fragmentForm.reset();
       this.form.setValue({
         nome: response.oggetto.nome,
         descrizione: response.oggetto.descrizione,
@@ -202,6 +245,101 @@ export class Modificaoggetto {
         soluzione: response.oggetto.soluzione ?? '',
         premio: response.oggetto.premio ?? '',
       });
+    } catch (error) {
+      this.showError(error);
+    } finally {
+      this.setPending(false);
+    }
+  }
+
+  protected changeStagedFragmentSelection(value: unknown): void {
+    if (!Array.isArray(value)) return;
+    const availableIds = new Set(this.selectableFragmentObjects().map((oggetto) => oggetto.id));
+    const selectedIds = value.filter((id): id is number => typeof id === 'number' && availableIds.has(id));
+    this.stagedFragmentIds.set([...new Set(selectedIds)]);
+    this.message.set('');
+  }
+
+  protected addFragmentSelection(): void {
+    if (this.pending() || this.stagedFragmentIds().length === 0) return;
+    this.selectedFragmentIds.update((ids) => [...new Set([...ids, ...this.stagedFragmentIds()])]);
+    this.stagedFragmentIds.set([]);
+    this.message.set('');
+    if (this.selectableFragmentObjects().length === 0) {
+      afterNextRender(() => this.removeFragmentButton()?.nativeElement.focus(), { injector: this.injector });
+    }
+  }
+
+  protected removeSelectedFragment(objectId: number): void {
+    if (this.pending()) return;
+    this.selectedFragmentIds.update((ids) => ids.filter((id) => id !== objectId));
+    this.message.set('');
+    afterNextRender(() => this.fragmentSelect()?.focus(), { injector: this.injector });
+  }
+
+  protected cancelFragmentSelection(): void {
+    this.stagedFragmentIds.set([]);
+    this.selectedFragmentIds.set([]);
+    this.fragmentForm.reset();
+    this.message.set('');
+    afterNextRender(() => this.fragmentSelect()?.focus(), { injector: this.injector });
+  }
+
+  protected async createFragment(): Promise<void> {
+    const selectedIds = this.selectedFragmentIds();
+    const nomegruppo = this.fragmentForm.controls.nomegruppo.value.trim();
+    const completamento = this.fragmentForm.controls.completamento.value.trim();
+    if (this.pending() || !this.oggetto() || this.id === null || this.frammento() !== null
+      || selectedIds.length === 0 || this.fragmentForm.invalid || !nomegruppo || !completamento) return;
+    this.setPending(true);
+    this.error.set('');
+    this.message.set('');
+    try {
+      const response = await firstValueFrom(this.http.post<{ frammento: Frammento }>('/lucisgest-api/oggetti.php', {
+        action: 'create_fragment',
+        id: this.id,
+        ...this.eventSelection(),
+        other_ids: selectedIds,
+        nomegruppo,
+        completamento,
+      }));
+      this.frammento.set(response.frammento);
+      this.oggettiCollegabili.update((items) => items.filter((item) => !selectedIds.includes(item.id)));
+      this.stagedFragmentIds.set([]);
+      this.selectedFragmentIds.set([]);
+      this.fragmentForm.reset();
+      this.message.set('Gruppo di frammenti creato.');
+      afterNextRender(() => this.fragmentDeleteButton()?.nativeElement.focus(), { injector: this.injector });
+    } catch (error) {
+      this.showError(error);
+    } finally {
+      this.setPending(false);
+    }
+  }
+
+  protected async removeFragment(): Promise<void> {
+    const frammento = this.frammento();
+    if (this.pending() || !frammento || this.id === null
+      || !window.confirm(`Eliminare il gruppo "${frammento.nome}"?`)) return;
+    this.setPending(true);
+    this.error.set('');
+    this.message.set('');
+    try {
+      await firstValueFrom(this.http.post('/lucisgest-api/oggetti.php', {
+        action: 'delete_fragment', id: this.id, ...this.eventSelection(),
+      }));
+      this.frammento.set(null);
+      this.oggettiCollegabili.update((items) => {
+        const byId = new Map(items.map((item) => [item.id, item]));
+        for (const member of frammento.membri) {
+          if (member.id !== this.id) byId.set(member.id, member);
+        }
+        return [...byId.values()].sort((first, second) => first.nome.localeCompare(second.nome) || first.id - second.id);
+      });
+      this.stagedFragmentIds.set([]);
+      this.selectedFragmentIds.set([]);
+      this.message.set('Gruppo di frammenti eliminato.');
+      afterNextRender(() => this.fragmentSelect()?.focus(), { injector: this.injector });
     } catch (error) {
       this.showError(error);
     } finally {

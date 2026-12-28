@@ -20,19 +20,25 @@
     <section aria-labelledby="edit-title">
       <h2 id="edit-title">Dati oggetto</h2>
       <p>Barcode: {{ item.barcode }}</p>
-      <form [formGroup]="form" (ngSubmit)="save()" (input)="message.set('')">
+      <form class="edit-form" [formGroup]="form" (ngSubmit)="save()" (input)="message.set('')">
         <fieldset [disabled]="pending()">
-          <label for="nome">Nome oggetto</label>
-          <input id="nome" formControlName="nome" maxlength="1024" required>
-          <label for="descrizione">Descrizione</label>
-          <textarea id="descrizione" formControlName="descrizione" rows="4" maxlength="16000" required></textarea>
+          <mat-form-field>
+            <mat-label>Nome oggetto</mat-label>
+            <input matInput id="nome" formControlName="nome" maxlength="1024" required>
+            <mat-error>Inserisci un nome valido.</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Descrizione</mat-label>
+            <textarea matInput id="descrizione" formControlName="descrizione" rows="4" maxlength="16000" required></textarea>
+            <mat-error>Inserisci una descrizione valida.</mat-error>
+          </mat-form-field>
           <button type="submit" [disabled]="form.invalid || pending() || !hasChanges()">Salva modifiche</button>
         </fieldset>
       </form>
     </section>
     <section aria-labelledby="options-title">
       <h2 id="options-title" #optionsTitle tabindex="-1">Opzioni oggetto</h2>
-      @if (opzioni().length === 0 && !hasQuestion() && !hasEnigma()) {
+      @if (opzioni().length === 0 && !hasQuestion() && !hasEnigma() && frammento() === null) {
         <p>Nessuna opzione definita.</p>
       } @else {
         <div class="table-container">
@@ -47,7 +53,7 @@
                   <td>{{ valoreOpzione(opzione) }}</td>
                   <td class="option-text">{{ opzione.testo }}</td>
                   <td>
-                    <button matButton="outlined" type="button" [disabled]="pending()"
+                    <button #removeFragmentButton matButton="outlined" type="button" [disabled]="pending()"
                       [attr.aria-label]="'Elimina opzione ' + opzione.testo + ', ' + opzione.campo + ', valore ' + valoreOpzione(opzione)"
                       (click)="removeOption(opzione)">Elimina</button>
                   </td>
@@ -72,6 +78,28 @@
                   <td>
                     <button matButton="outlined" type="button" [disabled]="pending()"
                       aria-label="Cancella enigma, soluzione e premio" (click)="clearEnigma()">Cancella</button>
+                  </td>
+                </tr>
+              }
+              @if (frammento(); as gruppo) {
+                <tr class="fragment-summary">
+                  <td colspan="4">
+                    <div class="fragment-summary-details">
+                      <span><strong>Appartenenza al gruppo:</strong> {{ gruppo.nome }}</span>
+                      <span class="fragment-members">
+                        <strong>Altri elementi:</strong>
+                        @for (membro of gruppo.membri; track membro.id) {
+                          @if (membro.id !== item.id) {
+                            <span>{{ membro.nome }}</span>
+                          }
+                        }
+                      </span>
+                      <span class="fragment-completion"><strong>Completamento:</strong> {{ gruppo.completamento }}</span>
+                      <button #fragmentDeleteButton matButton="outlined" type="button" [disabled]="pending()"
+                        [attr.aria-label]="'Cancella il gruppo ' + gruppo.nome" (click)="removeFragment()">
+                        Cancella gruppo
+                      </button>
+                    </div>
                   </td>
                 </tr>
               }
@@ -217,6 +245,78 @@
             </mat-form-field>
             <button matButton="filled" type="submit"
               [disabled]="pending() || enigmaForm.invalid || !hasEnigmaChanges()">Salva enigma</button>
+          </fieldset>
+        </form>
+      }
+    </section>
+    <section aria-labelledby="fragments-title">
+      <h2 id="fragments-title">Frammenti</h2>
+      @if (frammento()) {
+        <p>Questo oggetto appartiene già al gruppo mostrato sopra.</p>
+      } @else {
+        <form class="fragment-form" [formGroup]="fragmentForm" (ngSubmit)="createFragment()" (input)="message.set('')">
+          <fieldset class="fragment-fields" [disabled]="pending()">
+            <mat-form-field class="fragment-input-field">
+              <mat-label>Nome gruppo</mat-label>
+              <input matInput id="fragment-name" formControlName="nomegruppo" maxlength="150" required>
+              <mat-error>Inserisci un nome gruppo valido.</mat-error>
+            </mat-form-field>
+            @if (selectableFragmentObjects().length > 0) {
+              <div class="fragment-selection-controls">
+                <mat-form-field class="fragment-select-field">
+                  <mat-label>Altri oggetti</mat-label>
+                  <mat-select #fragmentSelect id="fragment-objects" multiple [value]="stagedFragmentIds()"
+                    (selectionChange)="changeStagedFragmentSelection($event.value)">
+                    @for (altro of selectableFragmentObjects(); track altro.id) {
+                      <mat-option [value]="altro.id">{{ altro.nome }}</mat-option>
+                    }
+                  </mat-select>
+                  <mat-hint>Puoi selezionare uno o più oggetti.</mat-hint>
+                </mat-form-field>
+                <button class="fragment-add" matButton="filled" type="button" (click)="addFragmentSelection()"
+                  [disabled]="pending() || stagedFragmentIds().length === 0">
+                  Aggiungi
+                </button>
+              </div>
+            } @else if (selectedFragmentIds().length === 0) {
+              <p>Non ci sono altri oggetti disponibili per la selezione.</p>
+            } @else {
+              <p>Tutti gli altri oggetti disponibili sono già stati aggiunti.</p>
+            }
+            @if (selectedFragmentObjects().length === 0) {
+              <p aria-live="polite">
+                Nessun altro oggetto selezionato.
+              </p>
+            } @else {
+              <h3>Oggetti selezionati</h3>
+              <ul class="selected-fragments" aria-live="polite">
+                @for (altro of selectedFragmentObjects(); track altro.id) {
+                  <li>
+                    <span>{{ altro.nome }}</span>
+                    <button matButton="outlined" type="button" [disabled]="pending()"
+                      [attr.aria-label]="'Rimuovi ' + altro.nome + ' dalla selezione'"
+                      (click)="removeSelectedFragment(altro.id)">
+                      Rimuovi
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            <mat-form-field class="fragment-input-field">
+              <mat-label>Completamento</mat-label>
+              <textarea matInput id="fragment-completion" formControlName="completamento" rows="2" maxlength="1024" required></textarea>
+              <mat-error>Inserisci un completamento valido.</mat-error>
+            </mat-form-field>
+            <div class="actions">
+              <button matButton="filled" type="submit"
+                [disabled]="pending() || selectedFragmentIds().length === 0 || fragmentForm.invalid">
+                Conferma selezione
+              </button>
+              <button matButton="outlined" type="button" (click)="cancelFragmentSelection()"
+                [disabled]="pending()">
+                Annulla selezione
+              </button>
+            </div>
           </fieldset>
         </form>
       }

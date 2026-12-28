@@ -13,6 +13,13 @@ interface Evento {
   nome: string;
 }
 
+interface Frammento {
+  id: number;
+  nome: string;
+  completamento: string;
+  membri: { id: number; nome: string }[];
+}
+
 interface Oggetto {
   id: number;
   barcode: string;
@@ -25,6 +32,7 @@ interface Oggetto {
   soluzione: string | null;
   premio: string | null;
   opzioni: OpzioneOggetto[];
+  frammento: Frammento | null;
 }
 
 @Component({
@@ -63,10 +71,11 @@ export class Gestioneoggetti {
     }),
   });
   private readonly formValues = toSignal(this.form.valueChanges, { initialValue: this.form.value });
-  protected readonly hasChanges = computed(() => {
+  protected readonly hasObjectDraft = computed(() => {
     const values = this.formValues();
     return !!(values.nome || values.descrizione);
   });
+  protected readonly hasChanges = computed(() => this.hasObjectDraft());
 
   constructor() {
     afterNextRender(() => this.pageTitle().nativeElement.focus());
@@ -133,7 +142,7 @@ export class Gestioneoggetti {
         '/lucisgest-api/oggetti.php', { params: this.isAdmin() && id !== null ? { id_evento: id } : {} },
       ));
       this.evento.set(response.evento);
-      this.oggetti.set(response.oggetti);
+      this.oggetti.set(response.oggetti.map((oggetto) => ({ ...oggetto, frammento: oggetto.frammento ?? null })));
       this.loaded.set(true);
     } catch (error) {
       this.showError(error);

@@ -79,6 +79,98 @@ describe('Modificaoggetto', () => {
     expect(root.querySelector<HTMLAnchorElement>('.back')?.getAttribute('href')).toBe('/gestioneoggetti');
   });
 
+  it('crea frammenti con MatSelect multiplo e consente di aggiungere, rimuovere e cancellare', async () => {
+    const fixture = setup('gestore', '7');
+    http.expectOne('/lucisgest-api/oggetti.php?id=7').flush({
+      evento: 'Festival',
+      oggetto: {
+        id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012',
+        domanda: null, r1: null, r2: null, enigma: null, soluzione: null, premio: null,
+      },
+      campi_numerici: [], attributi: [], liste: [], opzioni: [],
+      frammento: null, oggetti_collegabili: [{ id: 8, nome: 'Lanterna' }, { id: 9, nome: 'Chiave' }],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const root: HTMLElement = fixture.nativeElement;
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    let select = await loader
+      .getHarness(MatSelectHarness.with({ selector: '#fragment-objects' }));
+    const submit = root.querySelector<HTMLButtonElement>('.fragment-form [type=submit]')!;
+    const groupName = root.querySelector<HTMLInputElement>('#fragment-name')!;
+    expect(await select.isMultiple()).toBe(true);
+    expect(submit.disabled).toBe(true);
+
+    const completion = root.querySelector<HTMLTextAreaElement>('#fragment-completion')!;
+    completion.value = '  Apri il passaggio  ';
+    completion.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(submit.disabled).toBe(true);
+
+    await select.clickOptions({ text: 'Lanterna' });
+    await select.clickOptions({ text: 'Chiave' });
+    await select.close();
+    fixture.detectChanges();
+    expect(root.querySelector<HTMLButtonElement>('.fragment-add')!.disabled).toBe(false);
+    expect(submit.disabled).toBe(true);
+    root.querySelector<HTMLButtonElement>('.fragment-add')!.click();
+    fixture.detectChanges();
+    expect(submit.disabled).toBe(true);
+    expect(root.querySelector('.selected-fragments')?.textContent).toContain('Lanterna');
+    expect(root.querySelector('.selected-fragments')?.textContent).toContain('Chiave');
+    expect(root.querySelector('.selected-fragments')!.compareDocumentPosition(completion)
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    groupName.value = '  Il tesoro  ';
+    groupName.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(submit.disabled).toBe(false);
+
+    root.querySelector<HTMLButtonElement>('[aria-label="Rimuovi Lanterna dalla selezione"]')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('.selected-fragments')?.textContent).not.toContain('Lanterna');
+    select = await loader.getHarness(MatSelectHarness.with({ selector: '#fragment-objects' }));
+    await select.clickOptions({ text: 'Lanterna' });
+    await select.close();
+    root.querySelector<HTMLButtonElement>('.fragment-add')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('.selected-fragments')?.textContent).toContain('Lanterna');
+
+    root.querySelector<HTMLFormElement>('.fragment-form')!.dispatchEvent(new Event('submit'));
+    const createRequest = http.expectOne('/lucisgest-api/oggetti.php');
+    expect(createRequest.request.body).toMatchObject({
+      action: 'create_fragment', id: 7, nomegruppo: 'Il tesoro', completamento: 'Apri il passaggio',
+    });
+    expect(createRequest.request.body.other_ids).toEqual(expect.arrayContaining([8, 9]));
+    createRequest.flush({
+      frammento: {
+        id: 5, nome: 'Il tesoro', completamento: 'Apri il passaggio',
+        membri: [{ id: 7, nome: 'Libro' }, { id: 8, nome: 'Lanterna' }, { id: 9, nome: 'Chiave' }],
+      },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('.fragment-summary')?.textContent).toContain('Altri elementi:');
+    expect(root.querySelector('.fragment-summary')?.textContent).toContain('Appartenenza al gruppo: Il tesoro');
+    expect(root.querySelector('.fragment-summary')?.textContent).toContain('Lanterna');
+    expect(root.querySelector('.fragment-summary')?.textContent).toContain('Completamento: Apri il passaggio');
+    expect(root.querySelector('#fragment-objects')).toBeNull();
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    root.querySelector<HTMLButtonElement>('[aria-label="Cancella il gruppo Il tesoro"]')!.click();
+    http.expectNone('/lucisgest-api/oggetti.php');
+    root.querySelector<HTMLButtonElement>('[aria-label="Cancella il gruppo Il tesoro"]')!.click();
+    expect(confirm).toHaveBeenCalledWith('Eliminare il gruppo "Il tesoro"?');
+    const deleteRequest = http.expectOne('/lucisgest-api/oggetti.php');
+    expect(deleteRequest.request.body).toEqual({ action: 'delete_fragment', id: 7 });
+    deleteRequest.flush({ ok: true });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('.fragment-summary')).toBeNull();
+    expect(root.querySelector('#fragment-objects')).not.toBeNull();
+    vi.restoreAllMocks();
+  });
+
   it('invia l’evento amministrativo e conserva i dati in caso di errore', async () => {
     const fixture = setup('amministratore', '7', '4');
     http.expectOne('/lucisgest-api/oggetti.php?id=7&id_evento=4').flush({

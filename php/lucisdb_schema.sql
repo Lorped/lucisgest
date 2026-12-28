@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Creato il: Dic 27, 2026 alle 16:48
+-- Creato il: Dic 28, 2026 alle 18:06
 -- Versione del server: 8.4.13-0ubuntu0.26.04.1
 -- Versione PHP: 8.5.4
 
@@ -50,6 +50,30 @@ CREATE TABLE `evento` (
   `id_gestore` int UNSIGNED NOT NULL,
   `status` enum('attivo','onhold') NOT NULL
 ) ;
+
+-- --------------------------------------------------------
+
+--
+-- Struttura della tabella `gruppi_oggetti`
+--
+
+CREATE TABLE `gruppi_oggetti` (
+  `id_gruppo` int NOT NULL,
+  `id_evento` int UNSIGNED NOT NULL,
+  `nomegruppo` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `completamento` varchar(1024) COLLATE utf8mb4_unicode_ci NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Struttura della tabella `gruppi_oggetti_membri`
+--
+
+CREATE TABLE `gruppi_oggetti_membri` (
+  `id_gruppo` int NOT NULL,
+  `id_oggetto` int NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -179,6 +203,20 @@ ALTER TABLE `evento`
   ADD UNIQUE KEY `uq_evento_gestore` (`id_gestore`);
 
 --
+-- Indici per le tabelle `gruppi_oggetti`
+--
+ALTER TABLE `gruppi_oggetti`
+  ADD PRIMARY KEY (`id_gruppo`),
+  ADD KEY `fk_evento` (`id_evento`);
+
+--
+-- Indici per le tabelle `gruppi_oggetti_membri`
+--
+ALTER TABLE `gruppi_oggetti_membri`
+  ADD UNIQUE KEY `id_gruppo` (`id_gruppo`,`id_oggetto`),
+  ADD KEY `fk_oggotto` (`id_oggetto`);
+
+--
 -- Indici per le tabelle `oggetto`
 --
 ALTER TABLE `oggetto`
@@ -251,6 +289,12 @@ ALTER TABLE `evento`
   MODIFY `id_evento` int UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT per la tabella `gruppi_oggetti`
+--
+ALTER TABLE `gruppi_oggetti`
+  MODIFY `id_gruppo` int NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT per la tabella `oggetto`
 --
 ALTER TABLE `oggetto`
@@ -289,6 +333,19 @@ ALTER TABLE `campo_evento`
 --
 ALTER TABLE `evento`
   ADD CONSTRAINT `fk_evento_gestore` FOREIGN KEY (`id_gestore`) REFERENCES `utente` (`id_utente`);
+
+--
+-- Limiti per la tabella `gruppi_oggetti`
+--
+ALTER TABLE `gruppi_oggetti`
+  ADD CONSTRAINT `fk_evento` FOREIGN KEY (`id_evento`) REFERENCES `evento` (`id_evento`) ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+--
+-- Limiti per la tabella `gruppi_oggetti_membri`
+--
+ALTER TABLE `gruppi_oggetti_membri`
+  ADD CONSTRAINT `fk_gruppo` FOREIGN KEY (`id_gruppo`) REFERENCES `gruppi_oggetti` (`id_gruppo`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  ADD CONSTRAINT `fk_oggotto` FOREIGN KEY (`id_oggetto`) REFERENCES `oggetto` (`id_oggetto`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 --
 -- Limiti per la tabella `oggetto`

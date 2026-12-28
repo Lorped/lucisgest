@@ -137,8 +137,36 @@ try {
                 $opzione['valore'] = (int) $opzione['valore'];
             }
             unset($opzione);
+            $statement = $db->prepare('SELECT g.id_gruppo AS id, g.nomegruppo AS nome, g.completamento
+                FROM gruppi_oggetti g
+                JOIN gruppi_oggetti_membri m ON m.id_gruppo = g.id_gruppo
+                WHERE g.id_evento = ? AND m.id_oggetto = ? LIMIT 1');
+            $statement->bind_param('ii', $eventId, $objectId);
+            $statement->execute();
+            $frammento = $statement->get_result()->fetch_assoc();
+            if ($frammento) {
+                $frammento['id'] = (int) $frammento['id'];
+                $statement = $db->prepare('SELECT o.id_oggetto AS id, o.nomeoggetto AS nome
+                    FROM gruppi_oggetti_membri m JOIN oggetto o ON o.id_oggetto = m.id_oggetto
+                    WHERE m.id_gruppo = ? AND o.id_evento = ? ORDER BY o.id_oggetto');
+                $statement->bind_param('ii', $frammento['id'], $eventId);
+                $statement->execute();
+                $frammento['membri'] = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+                foreach ($frammento['membri'] as &$membro) $membro['id'] = (int) $membro['id'];
+                unset($membro);
+            }
+            $statement = $db->prepare('SELECT o.id_oggetto AS id, o.nomeoggetto AS nome FROM oggetto o
+                WHERE o.id_evento = ? AND o.id_oggetto <> ?
+                    AND NOT EXISTS (SELECT 1 FROM gruppi_oggetti_membri m WHERE m.id_oggetto = o.id_oggetto)
+                ORDER BY o.nomeoggetto, o.id_oggetto');
+            $statement->bind_param('ii', $eventId, $objectId);
+            $statement->execute();
+            $oggettiCollegabili = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+            foreach ($oggettiCollegabili as &$collegabile) $collegabile['id'] = (int) $collegabile['id'];
+            unset($collegabile);
             respond(200, ['evento' => $evento['nome'], 'oggetto' => $oggetto,
-                'campi_numerici' => $campi, 'attributi' => $attributi, 'liste' => array_values($liste), 'opzioni' => $opzioni]);
+                'campi_numerici' => $campi, 'attributi' => $attributi, 'liste' => array_values($liste),
+                'opzioni' => $opzioni, 'frammento' => $frammento, 'oggetti_collegabili' => $oggettiCollegabili]);
         }
         $statement = $db->prepare('SELECT id_oggetto AS id, barcode, nomeoggetto AS nome, descrizione,
             domanda, r1, r2, enigma, soluzione, premio
@@ -171,11 +199,49 @@ try {
             $opzione['valore'] = (int) $opzione['valore'];
             $oggetti[$objectIndexes[$id]]['opzioni'][] = $opzione;
         }
+        $statement = $db->prepare('SELECT g.id_gruppo AS id, g.nomegruppo AS nome, g.completamento,
+            membro.id_oggetto AS id_elemento, oggetto_membro.nomeoggetto AS nome_elemento
+            FROM gruppi_oggetti g
+            JOIN gruppi_oggetti_membri membro ON membro.id_gruppo = g.id_gruppo
+            JOIN oggetto oggetto_membro ON oggetto_membro.id_oggetto = membro.id_oggetto
+                AND oggetto_membro.id_evento = g.id_evento
+            WHERE g.id_evento = ? ORDER BY g.id_gruppo, oggetto_membro.id_oggetto');
+        $statement->bind_param('i', $eventId);
+        $statement->execute();
+        $frammenti = [];
+        $gruppiOggetto = [];
+        foreach ($statement->get_result() as $row) {
+            $groupId = (int) $row['id'];
+            if (!isset($frammenti[$groupId])) {
+                $frammenti[$groupId] = [
+                    'id' => $groupId,
+                    'nome' => $row['nome'],
+                    'completamento' => $row['completamento'],
+                    'membri' => [],
+                ];
+            }
+            $elementId = (int) $row['id_elemento'];
+            $gruppiOggetto[$elementId] = $groupId;
+            if (!isset($frammenti[$groupId]['membri'][$elementId])) {
+                $frammenti[$groupId]['membri'][$elementId] = [
+                    'id' => $elementId,
+                    'nome' => $row['nome_elemento'],
+                ];
+            }
+        }
+        foreach ($oggetti as &$oggetto) {
+            $groupId = $gruppiOggetto[$oggetto['id']] ?? null;
+            $oggetto['frammento'] = $groupId === null ? null : [
+                ...$frammenti[$groupId],
+                'membri' => array_values($frammenti[$groupId]['membri']),
+            ];
+        }
+        unset($oggetto);
         respond(200, ['evento' => $evento['nome'], 'oggetti' => $oggetti]);
     }
 
     $action = $input['action'] ?? 'create';
-    if (!in_array($action, ['create', 'update', 'delete', 'add_option', 'delete_option'], true)) {
+    if (!in_array($action, ['create', 'update', 'delete', 'add_option', 'delete_option', 'create_fragment', 'delete_fragment'], true)) {
         respond(400, ['error' => 'Operazione non valida']);
     }
     if ($action !== 'create') {
@@ -219,6 +285,26 @@ try {
             || $input['id_opzione'] < 1 || $input['id_opzione'] > 2147483647)) {
         respond(400, ['error' => 'Opzione non valida']);
     }
+    if ($action === 'create_fragment') {
+        if (!isset($input['other_ids'], $input['nomegruppo'], $input['completamento']) || !is_array($input['other_ids'])
+            || !array_is_list($input['other_ids']) || count($input['other_ids']) < 1
+            || !is_string($input['nomegruppo'])
+            || !preg_match('/^.{1,150}$/usD', trim($input['nomegruppo']))
+            || !is_string($input['completamento'])
+            || !preg_match('/^.{1,1024}$/usD', trim($input['completamento']))) {
+            respond(400, ['error' => 'Inserisci un nome gruppo e un completamento validi e seleziona almeno un altro oggetto']);
+        }
+        $groupName = trim($input['nomegruppo']);
+        $completion = trim($input['completamento']);
+        $otherIdsSeen = [];
+        foreach ($input['other_ids'] as $otherId) {
+            if (!is_int($otherId) || $otherId < 1 || $otherId > 2147483647
+                || $otherId === $input['id'] || isset($otherIdsSeen[$otherId])) {
+                respond(400, ['error' => 'Selezione degli oggetti non valida']);
+            }
+            $otherIdsSeen[$otherId] = true;
+        }
+    }
 
     $db->begin_transaction();
     $inTransaction = true;
@@ -240,11 +326,85 @@ try {
         $statement = $db->prepare('SELECT id_oggetto FROM oggetto WHERE id_oggetto = ? AND id_evento = ? FOR UPDATE');
         $statement->bind_param('ii', $input['id'], $eventId);
         $statement->execute();
-        if (!$statement->get_result()->fetch_assoc()) {
+        $oggettoTarget = $statement->get_result()->fetch_assoc();
+        if (!$oggettoTarget) {
             $db->rollback();
             $inTransaction = false;
             respond(404, ['error' => 'Oggetto non trovato']);
         }
+    }
+    if ($action === 'create_fragment') {
+        $memberIds = array_merge([$input['id']], $input['other_ids']);
+        $placeholders = implode(',', array_fill(0, count($memberIds), '?'));
+        $values = array_merge([$eventId], $memberIds);
+        $statement = $db->prepare("SELECT id_oggetto, nomeoggetto FROM oggetto
+            WHERE id_evento = ? AND id_oggetto IN ($placeholders) ORDER BY id_oggetto FOR UPDATE");
+        $parameters = [str_repeat('i', count($values))];
+        foreach ($values as $index => $value) $parameters[] = &$values[$index];
+        call_user_func_array([$statement, 'bind_param'], $parameters);
+        $statement->execute();
+        $members = [];
+        foreach ($statement->get_result() as $row) {
+            $members[] = ['id' => (int) $row['id_oggetto'], 'nome' => $row['nomeoggetto']];
+        }
+        if (count($members) !== count($memberIds)) {
+            $db->rollback();
+            $inTransaction = false;
+            respond(409, ['error' => 'Uno o più oggetti non appartengono a questo evento']);
+        }
+        $statement = $db->prepare("SELECT id_oggetto FROM gruppi_oggetti_membri
+            WHERE id_oggetto IN ($placeholders) FOR UPDATE");
+        $values = $memberIds;
+        $parameters = [str_repeat('i', count($values))];
+        foreach ($values as $index => $value) $parameters[] = &$values[$index];
+        call_user_func_array([$statement, 'bind_param'], $parameters);
+        $statement->execute();
+        if ($statement->get_result()->num_rows > 0) {
+            $db->rollback();
+            $inTransaction = false;
+            respond(409, ['error' => 'Uno o più oggetti appartengono già a un gruppo confermato']);
+        }
+        $statement = $db->prepare('INSERT INTO gruppi_oggetti (id_evento, nomegruppo, completamento)
+            VALUES (?, ?, ?)');
+        $statement->bind_param('iss', $eventId, $groupName, $completion);
+        $statement->execute();
+        $groupId = $db->insert_id;
+        $statement = $db->prepare('INSERT INTO gruppi_oggetti_membri (id_gruppo, id_oggetto) VALUES (?, ?)');
+        foreach ($memberIds as $memberId) {
+            $statement->bind_param('ii', $groupId, $memberId);
+            $statement->execute();
+        }
+        $db->commit();
+        $inTransaction = false;
+        respond(201, ['frammento' => [
+            'id' => $groupId,
+            'nome' => $groupName,
+            'completamento' => $completion,
+            'membri' => $members,
+        ]]);
+    }
+    if ($action === 'delete_fragment') {
+        $statement = $db->prepare('SELECT g.id_gruppo FROM gruppi_oggetti g
+            JOIN gruppi_oggetti_membri m ON m.id_gruppo = g.id_gruppo
+            WHERE g.id_evento = ? AND m.id_oggetto = ? FOR UPDATE');
+        $statement->bind_param('ii', $eventId, $input['id']);
+        $statement->execute();
+        $fragment = $statement->get_result()->fetch_assoc();
+        if (!$fragment) {
+            $db->rollback();
+            $inTransaction = false;
+            respond(404, ['error' => 'Gruppo di frammenti non trovato']);
+        }
+        $groupId = (int) $fragment['id_gruppo'];
+        $statement = $db->prepare('DELETE FROM gruppi_oggetti_membri WHERE id_gruppo = ?');
+        $statement->bind_param('i', $groupId);
+        $statement->execute();
+        $statement = $db->prepare('DELETE FROM gruppi_oggetti WHERE id_gruppo = ? AND id_evento = ?');
+        $statement->bind_param('ii', $groupId, $eventId);
+        $statement->execute();
+        $db->commit();
+        $inTransaction = false;
+        respond(200, ['ok' => true]);
     }
     if ($action === 'update') {
         $statement = $db->prepare('UPDATE oggetto

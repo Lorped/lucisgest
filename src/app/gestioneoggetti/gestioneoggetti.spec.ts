@@ -161,6 +161,32 @@ describe('Gestioneoggetti', () => {
     expect(root.textContent).toContain('Nessun oggetto definito.');
   });
 
+  it('mostra le informazioni del gruppo senza il pulsante di cancellazione', async () => {
+    TestBed.inject(AuthService).user.set({ id: 1, userid: 'gestore', ruolo: 'gestore' });
+    const fixture = TestBed.createComponent(Gestioneoggetti);
+    http.expectOne('/lucisgest-api/oggetti.php').flush({
+      evento: 'Festival',
+      oggetti: [{
+        id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012',
+        domanda: null, r1: null, r2: null, enigma: null, soluzione: null, premio: null, opzioni: [],
+        frammento: {
+          id: 5, nome: 'Tesoro', completamento: 'Apri il passaggio',
+          membri: [{ id: 7, nome: 'Libro' }, { id: 8, nome: 'Lanterna' }],
+        },
+      }],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const summary = root.querySelector('.fragment-row')!;
+    expect(summary.textContent).toContain('Appartenenza al gruppo: Tesoro');
+    expect(summary.textContent).toContain('Lanterna');
+    expect(summary.textContent).toContain('Completamento: Apri il passaggio');
+    expect(summary.querySelector('button')).toBeNull();
+    expect(root.querySelector<HTMLButtonElement>('[aria-label="Elimina Libro"]')!.disabled).toBe(true);
+    expect(root.querySelector<HTMLButtonElement>('[aria-label="Gestisci Libro"]')!.disabled).toBe(false);
+  });
+
   it('mostra opzioni, domanda ed enigma dopo le opzioni solo per gli oggetti valorizzati', async () => {
     TestBed.inject(AuthService).user.set({ id: 1, userid: 'gestore', ruolo: 'gestore' });
     const fixture = TestBed.createComponent(Gestioneoggetti);
@@ -209,4 +235,5 @@ describe('Gestioneoggetti', () => {
     expect(rows[6].querySelector('.question-row, .question-details')).toBeNull();
     expect(root.querySelectorAll('tbody')[1].querySelectorAll('.option-row').length).toBe(0);
   });
+
 });

@@ -21,7 +21,7 @@
           </select>
           <small id="event-help">
             @if (hasChanges()) {
-              Aggiungi l'oggetto o annulla l'inserimento prima di cambiare evento.
+              Completa o annulla l'inserimento prima di cambiare evento.
             } @else {
               Seleziona un evento per gestirne gli oggetti.
             }
@@ -62,7 +62,7 @@
           <p>Il barcode viene generato automaticamente.</p>
           <div class="actions">
             <button type="submit" [disabled]="form.invalid || pending()">Aggiungi</button>
-            @if (hasChanges()) {
+            @if (hasObjectDraft()) {
               <button type="button" (click)="cancelCreate()">Annulla inserimento</button>
             }
           </div>
@@ -91,7 +91,7 @@
                   <td class="description">{{ oggetto.descrizione }}</td>
                   <td>
                     <div class="object-actions">
-                      <button type="button" class="delete" [disabled]="pending()"
+                      <button type="button" class="delete" [disabled]="pending() || hasChanges() || oggetto.frammento !== null"
                         [attr.aria-label]="'Elimina ' + oggetto.nome" (click)="remove(oggetto)">Elimina</button>
                       <button type="button" [disabled]="pending() || hasChanges()"
                         [attr.aria-label]="'Gestisci ' + oggetto.nome" (click)="manage(oggetto)">Gestisci</button>
@@ -142,6 +142,26 @@
                         @if (oggetto.premio !== null) {
                           <span><strong>Esito:</strong> {{ oggetto.premio }}</span>
                         }
+                      </div>
+                    </td>
+                  </tr>
+                }
+                @if (oggetto.frammento; as frammento) {
+                  <tr class="fragment-row">
+                    <td colspan="5">
+                      <span class="visually-hidden">Gruppo di frammenti dell'oggetto {{ oggetto.nome }}.</span>
+                      <div class="fragment-details">
+                        <span><strong>Appartenenza al gruppo:</strong> {{ frammento.nome }}</span>
+                        <span class="fragment-members">
+                          <strong>Altri elementi:</strong>
+                          @for (membro of frammento.membri; track membro.id) {
+                            @if (membro.id !== oggetto.id) {
+                              <span>{{ membro.nome }}</span>
+                            }
+                          }
+                        </span>
+                        <span class="fragment-completion"><strong>Completamento:</strong> {{ frammento.completamento }}</span>
+                        <span>Elimina prima il gruppo dalla gestione dell'oggetto per poter eliminare questo oggetto.</span>
                       </div>
                     </td>
                   </tr>
