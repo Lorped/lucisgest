@@ -40,6 +40,21 @@ CREATE TABLE `campo_evento` (
 -- --------------------------------------------------------
 
 --
+-- Struttura della tabella `completamento_gruppo`
+--
+
+CREATE TABLE `completamento_gruppo` (
+  `id_completamento` bigint UNSIGNED NOT NULL,
+  `id_scheda` bigint UNSIGNED NOT NULL,
+  `id_gruppo` int DEFAULT NULL,
+  `id_oggetto` int NOT NULL,
+  `nomegruppo` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `completamento` varchar(1024) COLLATE utf8mb4_unicode_ci NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Struttura della tabella `evento`
 --
 
@@ -203,6 +218,15 @@ ALTER TABLE `evento`
   ADD UNIQUE KEY `uq_evento_gestore` (`id_gestore`);
 
 --
+-- Indici per la tabella `completamento_gruppo`
+--
+ALTER TABLE `completamento_gruppo`
+  ADD PRIMARY KEY (`id_completamento`),
+  ADD UNIQUE KEY `uq_completamento_scheda_gruppo` (`id_scheda`,`id_gruppo`),
+  ADD KEY `idx_completamento_scansione` (`id_scheda`,`id_oggetto`),
+  ADD KEY `idx_completamento_gruppo` (`id_gruppo`);
+
+--
 -- Indici per le tabelle `gruppi_oggetti`
 --
 ALTER TABLE `gruppi_oggetti`
@@ -289,6 +313,12 @@ ALTER TABLE `evento`
   MODIFY `id_evento` int UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT per la tabella `completamento_gruppo`
+--
+ALTER TABLE `completamento_gruppo`
+  MODIFY `id_completamento` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT per la tabella `gruppi_oggetti`
 --
 ALTER TABLE `gruppi_oggetti`
@@ -333,6 +363,13 @@ ALTER TABLE `campo_evento`
 --
 ALTER TABLE `evento`
   ADD CONSTRAINT `fk_evento_gestore` FOREIGN KEY (`id_gestore`) REFERENCES `utente` (`id_utente`);
+
+--
+-- Limiti per la tabella `completamento_gruppo`
+--
+ALTER TABLE `completamento_gruppo`
+  ADD CONSTRAINT `fk_completamento_scansione` FOREIGN KEY (`id_scheda`,`id_oggetto`) REFERENCES `scansione` (`id_scheda`, `id_oggetto`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_completamento_gruppo` FOREIGN KEY (`id_gruppo`) REFERENCES `gruppi_oggetti` (`id_gruppo`) ON DELETE SET NULL;
 
 --
 -- Limiti per la tabella `gruppi_oggetti`
