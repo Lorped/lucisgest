@@ -29,7 +29,7 @@ th, td { padding: .75rem; border-bottom: 1px solid #b8c2cf; vertical-align: midd
 .selected-fragments li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem 0; border-bottom: 1px solid #b8c2cf; }
 .selected-fragments button { flex-shrink: 0; }
 .fragment-fields button { margin-right: .5rem; }
-.option-form button, .attribute-form button, .list-form button { margin-top: .5rem; }
+.option-form button, .attribute-form button, .list-form button, .optional-numeric-form button { margin-top: .5rem; }
 .question-form button, .enigma-form button { white-space: nowrap; }
 .enigma-fields { display: grid; grid-template-columns: repeat(3, minmax(10rem, 1fr)) auto; align-items: center; gap: .75rem; }
 .error { color: #a31818; }

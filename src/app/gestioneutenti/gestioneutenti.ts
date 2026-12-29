@@ -21,7 +21,7 @@ interface Evento {
 interface Campo {
   id: number;
   nome: string;
-  tipo: 'N' | 'L' | 'A';
+  tipo: 'N' | 'O' | 'L' | 'A';
   minimo: number | null;
   massimo: number | null;
   opzioni: { id: number; etichetta: string }[];
@@ -158,7 +158,10 @@ export class Gestioneutenti {
           validators: campo.tipo === 'N'
             ? [Validators.required, Validators.min(campo.minimo!), Validators.max(campo.massimo!),
               (control) => Number.isInteger(control.value) ? null : { integer: true }]
-            : [Validators.required],
+            : campo.tipo === 'O'
+              ? [Validators.min(0), Validators.max(campo.massimo!),
+                (control) => control.value === null || Number.isInteger(control.value) ? null : { integer: true }]
+              : [Validators.required],
         });
     }
     this.form.setControl('valori', new FormRecord(controls));

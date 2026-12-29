@@ -91,8 +91,8 @@ try {
             $oggetto = $statement->get_result()->fetch_assoc();
             if (!$oggetto) respond(404, ['error' => 'Oggetto non trovato']);
             $oggetto['id'] = (int) $oggetto['id'];
-            $statement = $db->prepare("SELECT id_campo AS id, nome, minimo, massimo FROM campo_evento
-                WHERE id_evento = ? AND tipo = 'N' ORDER BY posizione, id_campo");
+            $statement = $db->prepare("SELECT id_campo AS id, nome, tipo, minimo, massimo FROM campo_evento
+                WHERE id_evento = ? AND tipo IN ('N', 'O') ORDER BY posizione, id_campo");
             $statement->bind_param('i', $eventId);
             $statement->execute();
             $campi = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -422,7 +422,7 @@ try {
     }
     if ($action === 'add_option') {
         $statement = $db->prepare("SELECT nome, tipo, minimo, massimo FROM campo_evento
-            WHERE id_campo = ? AND id_evento = ? AND tipo IN ('N', 'A', 'L') FOR UPDATE");
+            WHERE id_campo = ? AND id_evento = ? AND tipo IN ('N', 'O', 'A', 'L') FOR UPDATE");
         $statement->bind_param('ii', $input['id_campo'], $eventId);
         $statement->execute();
         $campo = $statement->get_result()->fetch_assoc();
@@ -431,14 +431,15 @@ try {
             $inTransaction = false;
             respond(404, ['error' => 'Campo non trovato per questo evento']);
         }
-        if ((in_array($campo['tipo'], ['N', 'L'], true) && !array_key_exists('valore', $input))
+        if ((in_array($campo['tipo'], ['N', 'O', 'L'], true) && !array_key_exists('valore', $input))
             || ($campo['tipo'] === 'A' && array_key_exists('valore', $input))) {
             $db->rollback();
             $inTransaction = false;
             respond(400, ['error' => 'Valore non valido per il campo selezionato']);
         }
         $valore = $campo['tipo'] === 'A' ? 1 : $input['valore'];
-        if ($campo['tipo'] === 'N' && ($valore < (int) $campo['minimo'] || $valore > (int) $campo['massimo'])) {
+        if (in_array($campo['tipo'], ['N', 'O'], true)
+            && ($valore < (int) $campo['minimo'] || $valore > (int) $campo['massimo'])) {
             $db->rollback();
             $inTransaction = false;
             respond(409, ['error' => 'Il valore non rientra nei limiti del campo. Ricarica la pagina e riprova']);

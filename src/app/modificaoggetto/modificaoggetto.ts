@@ -42,6 +42,7 @@ interface Campo {
 }
 
 interface CampoNumerico extends Campo {
+  tipo: 'N' | 'O';
   minimo: number;
   massimo: number;
 }
@@ -112,6 +113,7 @@ export class Modificaoggetto {
       .some((value) => typeof value === 'string' && value.trim().length > 0);
   });
   protected readonly campi = signal<CampoNumerico[]>([]);
+  protected readonly campiOpzionali = signal<CampoNumerico[]>([]);
   protected readonly attributi = signal<Campo[]>([]);
   protected readonly liste = signal<CampoLista[]>([]);
   protected readonly opzioni = signal<OpzioneOggetto[]>([]);
@@ -174,6 +176,20 @@ export class Modificaoggetto {
   });
   private readonly selectedFieldId = toSignal(this.optionForm.controls.id_campo.valueChanges, { initialValue: null });
   protected readonly selectedField = computed(() => this.campi().find((campo) => campo.id === this.selectedFieldId()) ?? null);
+  protected readonly optionalOptionForm = new FormGroup({
+    id_campo: new FormControl<number | null>(null, Validators.required),
+    valore: new FormControl<number | null>(null, [Validators.required, Validators.pattern(/^\d+$/)]),
+    testo: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(1024), (control) => control.value.trim() ? null : { blank: true }],
+    }),
+  });
+  private readonly selectedOptionalFieldId = toSignal(
+    this.optionalOptionForm.controls.id_campo.valueChanges, { initialValue: null },
+  );
+  protected readonly selectedOptionalField = computed(() =>
+    this.campiOpzionali().find((campo) => campo.id === this.selectedOptionalFieldId()) ?? null,
+  );
   protected readonly attributeForm = new FormGroup({
     id_campo: new FormControl<number | null>(null, Validators.required),
     testo: new FormControl('', {
@@ -222,7 +238,8 @@ export class Modificaoggetto {
       ));
       this.evento.set(response.evento);
       this.oggetto.set(response.oggetto);
-      this.campi.set(response.campi_numerici);
+      this.campi.set(response.campi_numerici.filter((campo) => campo.tipo === 'N'));
+      this.campiOpzionali.set(response.campi_numerici.filter((campo) => campo.tipo === 'O'));
       this.attributi.set(response.attributi);
       this.liste.set(response.liste);
       this.opzioni.set(response.opzioni);
@@ -369,6 +386,28 @@ export class Modificaoggetto {
     }, valore);
   }
 
+  protected updateOptionalOptionLimits(): void {
+    this.message.set('');
+    const campo = this.selectedOptionalField();
+    this.optionalOptionForm.controls.valore.setValidators([
+      Validators.required, Validators.pattern(/^\d+$/),
+      ...(campo ? [Validators.min(0), Validators.max(campo.massimo)] : []),
+    ]);
+    this.optionalOptionForm.controls.valore.updateValueAndValidity();
+  }
+
+  protected async addOptionalOption(): Promise<void> {
+    const campo = this.selectedOptionalField();
+    const { id_campo, valore, testo } = this.optionalOptionForm.getRawValue();
+    if (this.pending() || !this.oggetto() || this.id === null || this.optionalOptionForm.invalid
+      || !campo || id_campo === null || valore === null || !Number.isInteger(valore)
+      || valore < 0 || valore > campo.massimo) return;
+    await this.createOption(id_campo, testo, () => {
+      this.optionalOptionForm.reset();
+      this.updateOptionalOptionLimits();
+    }, valore);
+  }
+
   protected async addAttributeOption(): Promise<void> {
     const { id_campo, testo } = this.attributeForm.getRawValue();
     if (this.attributeForm.invalid || id_campo === null || !this.selectedAttribute()) return;
@@ -415,7 +454,10 @@ export class Modificaoggetto {
 
   private setPending(pending: boolean): void {
     this.pending.set(pending);
-    for (const control of [this.optionForm.controls.id_campo, this.attributeForm.controls.id_campo, this.listForm.controls.id_campo]) {
+    for (const control of [
+      this.optionForm.controls.id_campo, this.optionalOptionForm.controls.id_campo,
+      this.attributeForm.controls.id_campo, this.listForm.controls.id_campo,
+    ]) {
       if (pending) control.disable({ emitEvent: false });
       else control.enable({ emitEvent: false });
     }

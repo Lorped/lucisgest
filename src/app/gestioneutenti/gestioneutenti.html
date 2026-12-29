@@ -71,6 +71,15 @@
                     <mat-error>Inserisci un numero intero nell'intervallo indicato.</mat-error>
                   </mat-form-field>
                 }
+                @case ('O') {
+                  <mat-form-field>
+                    <mat-label>{{ campo.nome }}</mat-label>
+                    <input matInput type="number" step="1" min="0" [max]="campo.massimo"
+                      [formControlName]="'' + campo.id">
+                    <mat-hint>Facoltativo. Intero da 0 a {{ campo.massimo }}</mat-hint>
+                    <mat-error>Inserisci un numero intero da 0 a {{ campo.massimo }}.</mat-error>
+                  </mat-form-field>
+                }
                 @case ('L') {
                   <mat-form-field>
                     <mat-label>{{ campo.nome }}</mat-label>

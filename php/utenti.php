@@ -124,7 +124,7 @@ try {
     $statement->execute();
     $campi = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
     foreach ($campi as &$campo) {
-        if (!in_array($campo['tipo'], ['N', 'L', 'A'], true)) {
+        if (!in_array($campo['tipo'], ['N', 'O', 'L', 'A'], true)) {
             throw new UnexpectedValueException('Tipo campo non valido');
         }
         $campo['id'] = (int) $campo['id'];
@@ -155,6 +155,10 @@ try {
                 if (!is_int($value) || $value < $campo['minimo'] || $value > $campo['massimo']) {
                     rejectWrite($db, 400, 'Valore non valido per ' . $campo['nome']);
                 }
+            } elseif ($campo['tipo'] === 'O') {
+                if ($value !== null && (!is_int($value) || $value < 0 || $value > $campo['massimo'])) {
+                    rejectWrite($db, 400, 'Valore non valido per ' . $campo['nome']);
+                }
             } elseif (!is_int($value) || !in_array($value, array_column($campo['opzioni'], 'id'), true)) {
                 rejectWrite($db, 400, 'Valore non valido per ' . $campo['nome']);
             }
@@ -175,8 +179,8 @@ try {
         foreach ($campi as $campo) {
             $id = $campo['id'];
             $tipo = $campo['tipo'];
-            if ($tipo === 'A' && !$valori[$id]) continue;
-            $numeroValore = $tipo === 'N' ? $valori[$id] : null;
+            if (($tipo === 'A' && !$valori[$id]) || ($tipo === 'O' && $valori[$id] === null)) continue;
+            $numeroValore = in_array($tipo, ['N', 'O'], true) ? $valori[$id] : null;
             $opzione = $tipo === 'L' ? $valori[$id] : null;
             $statement->bind_param('iiisii', $sheetId, $eventId, $id, $tipo, $numeroValore, $opzione);
             $statement->execute();

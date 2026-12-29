@@ -123,7 +123,7 @@ try {
     }
     if ($action === 'create') {
         if (!isset($input['tipo']) || !is_string($input['tipo'])
-            || !in_array($input['tipo'], ['N', 'L', 'A'], true)) {
+            || !in_array($input['tipo'], ['N', 'O', 'L', 'A'], true)) {
             respond(400, ['error' => 'Tipo del campo non valido']);
         }
         $tipo = $input['tipo'];
@@ -168,6 +168,16 @@ try {
             $db->rollback();
             $inTransaction = false;
             respond(400, ['error' => 'Indica limiti interi da 0 a 2147483647, con minimo inferiore al massimo']);
+        }
+    } elseif ($action !== 'delete' && $tipo === 'O') {
+        $minimo = $input['minimo'] ?? null;
+        $massimo = $input['massimo'] ?? null;
+        if ($minimo !== '0' || !is_string($massimo)
+            || !preg_match('/^[0-9]+$/D', $massimo)
+            || $massimo < 1 || $massimo > 2147483647) {
+            $db->rollback();
+            $inTransaction = false;
+            respond(400, ['error' => 'Indica un valore massimo intero da 1 a 2147483647; il minimo è sempre 0']);
         }
     } elseif ($action === 'create' && $tipo === 'L') {
         if (!isset($input['opzioni']) || !is_array($input['opzioni']) || !array_is_list($input['opzioni'])
@@ -335,7 +345,7 @@ try {
                 }
             }
         }
-        $limitsChanged = $tipo === 'N'
+        $limitsChanged = in_array($tipo, ['N', 'O'], true)
             && ((int) $minimo !== (int) $campo['minimo'] || (int) $massimo !== (int) $campo['massimo']);
         if ($limitsChanged) {
             $statement = $db->prepare('SELECT id_opzione FROM opzione_oggetto

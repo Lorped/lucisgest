@@ -74,6 +74,52 @@ describe('Gestionecampi', () => {
     expect(root.textContent).toContain('Numerico: da 0 a 2147483647');
   });
 
+  it('crea un campo numerico opzionale con minimo zero e massimo obbligatorio', async () => {
+    const fixture = await setup();
+    const root: HTMLElement = fixture.nativeElement;
+    setValue(root.querySelector<HTMLInputElement>('#nome')!, 'Bonus');
+    setValue(root.querySelector<HTMLSelectElement>('#tipo')!, 'O');
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Valore minimo: 0');
+    const massimo = root.querySelector<HTMLInputElement>('#massimo')!;
+    for (const invalid of ['', '0', '-1', '1.5', '2147483648']) {
+      setValue(massimo, invalid);
+      fixture.detectChanges();
+      expect(root.querySelector<HTMLButtonElement>('[type=submit]')!.disabled, invalid).toBe(true);
+    }
+    setValue(massimo, '20');
+    fixture.detectChanges();
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    let request = http.expectOne('/lucisgest-api/campi.php');
+    expect(request.request.body).toEqual({ nome: 'Bonus', tipo: 'O', minimo: '0', massimo: '20', opzioni: [] });
+    request.flush({ id: 2 });
+    await Promise.resolve();
+    http.expectOne('/lucisgest-api/campi.php').flush({ evento: 'Festival', bloccato: false, campi: [
+      { id: 2, nome: 'Bonus', tipo: 'O', minimo: 0, massimo: 20, opzioni: [] },
+    ] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Numerico opzionale: da 0 a 20');
+    root.querySelector<HTMLButtonElement>('#edit-2')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('#edit-minimo-2')).toBeNull();
+    const editMaximum = root.querySelector<HTMLInputElement>('#edit-massimo-2')!;
+    setValue(editMaximum, '25');
+    root.querySelector<HTMLFormElement>('form[aria-label="Modifica Bonus"]')!.dispatchEvent(new Event('submit'));
+    request = http.expectOne('/lucisgest-api/campi.php');
+    expect(request.request.body).toEqual({
+      action: 'update', id: 2, nome: 'Bonus', minimo: '0', massimo: '25', conferma: null,
+    });
+    request.flush({ ok: true });
+    await Promise.resolve();
+    http.expectOne('/lucisgest-api/campi.php').flush({ evento: 'Festival', bloccato: false, campi: [
+      { id: 2, nome: 'Bonus', tipo: 'O', minimo: 0, massimo: 25, opzioni: [] },
+    ] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Numerico opzionale: da 0 a 25');
+  });
+
   it('richiede valori non vuoti per le liste e invia le opzioni insieme al campo', async () => {
     const fixture = await setup();
     const root: HTMLElement = fixture.nativeElement;

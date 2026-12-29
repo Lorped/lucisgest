@@ -203,6 +203,42 @@
           </fieldset>
         </form>
       }
+      <h3>Nuova opzione numerico opzionale</h3>
+      @if (campiOpzionali().length === 0) {
+        <p>Non sono disponibili campi numerici opzionali per questo evento.</p>
+      } @else {
+        <form class="optional-numeric-form" [formGroup]="optionalOptionForm"
+          (ngSubmit)="addOptionalOption()" (input)="message.set('')">
+          <fieldset class="option-fields" [disabled]="pending()">
+            <mat-form-field>
+              <mat-label>Campo numerico opzionale</mat-label>
+              <mat-select formControlName="id_campo" (selectionChange)="updateOptionalOptionLimits()" required>
+                @for (campo of campiOpzionali(); track campo.id) {
+                  <mat-option [value]="campo.id">{{ campo.nome }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Valore</mat-label>
+              <input matInput type="number" formControlName="valore" step="1" min="0"
+                [max]="selectedOptionalField()?.massimo ?? 2147483647" required>
+              @if (selectedOptionalField(); as campo) {
+                <mat-hint>Da 0 a {{ campo.massimo }}</mat-hint>
+              }
+              @if (selectedOptionalField(); as campo) {
+                <mat-error>Inserisci un intero da 0 a {{ campo.massimo }}.</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Testo</mat-label>
+              <input matInput formControlName="testo" maxlength="1024" required>
+              <mat-error>Inserisci un testo valido.</mat-error>
+            </mat-form-field>
+            <button matButton="filled" type="submit"
+              [disabled]="pending() || optionalOptionForm.invalid || !selectedOptionalField()">Aggiungi</button>
+          </fieldset>
+        </form>
+      }
       @if (!hasQuestion()) {
         <h3>Domanda e risposte</h3>
         <form class="question-form" [formGroup]="questionForm" (ngSubmit)="saveQuestion()" (input)="message.set('')">

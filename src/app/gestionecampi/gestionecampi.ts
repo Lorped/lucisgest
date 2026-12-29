@@ -7,7 +7,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth.service';
 
-type TipoCampo = 'N' | 'L' | 'A';
+type TipoCampo = 'N' | 'O' | 'L' | 'A';
 
 interface Evento {
   id: number;
@@ -59,6 +59,10 @@ function validNameAndLimits(values: { nome: string; tipo: TipoCampo; minimo: str
     const integer = /^[0-9]+$/;
     if (!integer.test(minimo) || !integer.test(massimo)
       || Number(massimo) > 2147483647 || Number(minimo) >= Number(massimo)) {
+      return { limiti: true };
+    }
+  } else if (tipo === 'O') {
+    if (!/^[0-9]+$/.test(massimo) || Number(massimo) < 1 || Number(massimo) > 2147483647) {
       return { limiti: true };
     }
   }
@@ -225,8 +229,8 @@ export class Gestionecampi {
         ...this.eventSelection(),
         nome: values.nome.trim(),
         tipo: values.tipo,
-        minimo: values.tipo === 'N' ? values.minimo : null,
-        massimo: values.tipo === 'N' ? values.massimo : null,
+        minimo: values.tipo === 'N' ? values.minimo : values.tipo === 'O' ? '0' : null,
+        massimo: values.tipo === 'N' || values.tipo === 'O' ? values.massimo : null,
         opzioni: values.tipo === 'L' ? values.opzioni.split('\n').map((value) => value.trim()) : [],
       }));
       this.form.reset(emptyField);
@@ -265,7 +269,7 @@ export class Gestionecampi {
     this.editForm.reset({
       nome: campo.nome,
       tipo: campo.tipo,
-      minimo: campo.minimo === null ? '' : String(campo.minimo),
+      minimo: campo.tipo === 'O' ? '0' : campo.minimo === null ? '' : String(campo.minimo),
       massimo: campo.massimo === null ? '' : String(campo.massimo),
       opzioni: options.getRawValue(),
     });
@@ -310,8 +314,8 @@ export class Gestionecampi {
       ...this.eventSelection(),
       id: campo.id,
       nome: values.nome.trim(),
-      minimo: campo.tipo === 'N' ? values.minimo : null,
-      massimo: campo.tipo === 'N' ? values.massimo : null,
+      minimo: campo.tipo === 'N' ? values.minimo : campo.tipo === 'O' ? '0' : null,
+      massimo: campo.tipo === 'N' || campo.tipo === 'O' ? values.massimo : null,
       ...(campo.tipo === 'L' ? {
         opzioni: values.opzioni.map((option) => ({ id: option.id, etichetta: option.etichetta.trim() })),
         opzioni_originali: campo.dettaglio_opzioni.map(({ id, etichetta }) => ({ id, etichetta })),

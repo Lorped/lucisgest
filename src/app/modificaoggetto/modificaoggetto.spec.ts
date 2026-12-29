@@ -372,8 +372,8 @@ describe('Modificaoggetto', () => {
         domanda: null, r1: null, r2: null, enigma: null, soluzione: null, premio: null,
       },
       campi_numerici: [
-        { id: 5, nome: 'Forza', minimo: 2, massimo: 6 },
-        { id: 6, nome: 'Livello', minimo: 0, massimo: 2 },
+        { id: 5, nome: 'Forza', tipo: 'N', minimo: 2, massimo: 6 },
+        { id: 6, nome: 'Livello', tipo: 'N', minimo: 0, massimo: 2 },
       ],
       attributi: [], liste: [],
       opzioni: [{ id: 9, id_campo: 5, campo: 'Forza', tipo: 'N', valore: 3, testo: 'Apri la porta' }],
@@ -423,6 +423,54 @@ describe('Modificaoggetto', () => {
     fixture.detectChanges();
     expect(root.querySelector('tbody')?.textContent).toContain('Nuovo effetto');
     expect(add.disabled).toBe(true);
+
+  });
+
+  it('aggiunge un’opzione per un campo numerico opzionale nel blocco dopo le liste', async () => {
+    const fixture = setup('amministratore', '7', '4');
+    http.expectOne('/lucisgest-api/oggetti.php?id=7&id_evento=4').flush({
+      evento: 'Festival',
+      oggetto: {
+        id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012',
+        domanda: null, r1: null, r2: null, enigma: null, soluzione: null, premio: null,
+      },
+      campi_numerici: [{ id: 8, nome: 'Bonus', tipo: 'O', minimo: 0, massimo: 4 }],
+      attributi: [], liste: [], opzioni: [],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const headings = Array.from(root.querySelectorAll('h3'), (heading) => heading.textContent?.trim());
+    expect(headings.indexOf('Nuova opzione numerico opzionale'))
+      .toBeGreaterThan(headings.indexOf('Nuova opzione lista'));
+    expect(root.querySelector('.option-form')).toBeNull();
+    const optionalForm = root.querySelector<HTMLFormElement>('.optional-numeric-form')!;
+    const select = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness);
+    await select.clickOptions({ text: 'Bonus' });
+    const value = optionalForm.querySelector<HTMLInputElement>('input[formControlName=valore]')!;
+    const text = optionalForm.querySelector<HTMLInputElement>('input[formControlName=testo]')!;
+    const add = optionalForm.querySelector<HTMLButtonElement>('[type=submit]')!;
+    text.value = 'Bonus presente';
+    text.dispatchEvent(new Event('input'));
+    value.value = '5';
+    value.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(add.disabled).toBe(true);
+    value.value = '0';
+    value.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(add.disabled).toBe(false);
+    optionalForm.dispatchEvent(new Event('submit'));
+    const request = http.expectOne('/lucisgest-api/oggetti.php');
+    expect(request.request.body).toEqual({
+      action: 'add_option', id: 7, id_evento: 4, id_campo: 8, valore: 0, testo: 'Bonus presente',
+    });
+    request.flush({
+      opzione: { id: 11, id_campo: 8, campo: 'Bonus', tipo: 'O', valore: 0, testo: 'Bonus presente' },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('tbody')?.textContent).toContain('Bonus presente');
   });
 
   it('elimina l’opzione solo dopo conferma e mantiene gli altri dati in caso di errore', async () => {
@@ -430,7 +478,7 @@ describe('Modificaoggetto', () => {
     http.expectOne('/lucisgest-api/oggetti.php?id=7').flush({
       evento: 'Festival',
       oggetto: { id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012' },
-      campi_numerici: [{ id: 5, nome: 'Forza', minimo: 0, massimo: 6 }],
+      campi_numerici: [{ id: 5, nome: 'Forza', tipo: 'N', minimo: 0, massimo: 6 }],
       attributi: [], liste: [],
       opzioni: [{ id: 9, id_campo: 5, campo: 'Forza', tipo: 'N', valore: 3, testo: 'Apri la porta' }],
     });
@@ -537,7 +585,7 @@ describe('Modificaoggetto', () => {
     const fixture = setup('gestore', '7');
     http.expectOne('/lucisgest-api/oggetti.php?id=7').flush({
       evento: 'Festival', oggetto: { id: 7, nome: 'Libro', descrizione: 'Antico', barcode: '123456789012' },
-      campi_numerici: [{ id: 5, nome: 'Forza', minimo: 0, massimo: 6 }],
+      campi_numerici: [{ id: 5, nome: 'Forza', tipo: 'N', minimo: 0, massimo: 6 }],
       attributi: [{ id: 8, nome: 'Coraggioso' }], liste: [], opzioni: [],
     });
     await fixture.whenStable();

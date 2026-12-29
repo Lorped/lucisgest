@@ -201,6 +201,7 @@ describe('Gestioneoggetti', () => {
             { id: 1, id_campo: 4, campo: 'Forza', tipo: 'N', valore: 0, testo: 'Apri la porta' },
             { id: 2, id_campo: 5, campo: 'Coraggioso', tipo: 'A', valore: 1, testo: 'Entra' },
             { id: 3, id_campo: 6, campo: 'Colore', tipo: 'L', valore: 2, valore_etichetta: 'Blu', testo: 'Scegli' },
+            { id: 4, id_campo: 7, campo: 'Bonus', tipo: 'O', valore: 3, testo: 'Aggiungi punti' },
           ],
         },
         {
@@ -213,7 +214,7 @@ describe('Gestioneoggetti', () => {
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     const rows = root.querySelectorAll<HTMLTableRowElement>('tbody tr');
-    expect(rows.length).toBe(7);
+    expect(rows.length).toBe(8);
     expect(rows[0].textContent).toContain('Libro');
     expect(rows[0].querySelectorAll('td').length).toBe(5);
     expect(rows[1].textContent).toContain('Forza');
@@ -225,14 +226,17 @@ describe('Gestioneoggetti', () => {
     expect(rows[3].textContent).toContain('Colore');
     expect(rows[3].textContent).toContain('Valore: Blu');
     expect(rows[3].textContent).toContain('Scegli');
-    expect(rows[4].querySelector('.question-details')?.textContent).toContain('Domanda: È antico?');
-    expect(rows[4].querySelector('.question-details')?.textContent).toContain('SI: Sì');
-    expect(rows[4].querySelector('.question-details')?.textContent).toContain('NO: No');
-    expect(rows[5].querySelector('.question-details')?.textContent).toContain('Enigma: Trova la chiave');
-    expect(rows[5].querySelector('.question-details')?.textContent).toContain('Soluzione: Nel cassetto');
-    expect(rows[5].querySelector('.question-details')?.textContent).toContain('Premio: Una moneta');
-    expect(rows[6].textContent).toContain('Lanterna');
-    expect(rows[6].querySelector('.question-row, .question-details')).toBeNull();
+    expect(rows[4].textContent).toContain('Bonus');
+    expect(rows[4].textContent).toContain('Valore: 3');
+    expect(rows[4].textContent).toContain('Aggiungi punti');
+    expect(rows[5].querySelector('.question-details')?.textContent).toContain('Domanda: È antico?');
+    expect(rows[5].querySelector('.question-details')?.textContent).toContain('SI: Sì');
+    expect(rows[5].querySelector('.question-details')?.textContent).toContain('NO: No');
+    expect(rows[6].querySelector('.question-details')?.textContent).toContain('Enigma: Trova la chiave');
+    expect(rows[6].querySelector('.question-details')?.textContent).toContain('Soluzione: Nel cassetto');
+    expect(rows[6].querySelector('.question-details')?.textContent).toContain('Esito: Una moneta');
+    expect(rows[7].textContent).toContain('Lanterna');
+    expect(rows[7].querySelector('.question-row, .question-details')).toBeNull();
     expect(root.querySelectorAll('tbody')[1].querySelectorAll('.option-row').length).toBe(0);
   });
 

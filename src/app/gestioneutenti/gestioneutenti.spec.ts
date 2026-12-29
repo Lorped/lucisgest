@@ -288,6 +288,59 @@ describe('Gestioneutenti', () => {
     expect(root.textContent).toContain('Scheda creata');
   });
 
+  it('permette di lasciare vuoto un campo numerico opzionale', async () => {
+    const fixture = setup('gestore');
+    const data = {
+      evento: 'Festival', prossimo_numero: 2,
+      campi: [{ id: 5, nome: 'Bonus', tipo: 'O', minimo: 0, massimo: 10, opzioni: [] }],
+      schede: [],
+    };
+    http.expectOne('/lucisgest-api/utenti.php').flush(data);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    root.querySelector<HTMLButtonElement>('button')!.click();
+    fixture.detectChanges();
+    const character = root.querySelector<HTMLInputElement>('[formControlName=nome_personaggio]')!;
+    character.value = 'Ada';
+    character.dispatchEvent(new Event('input'));
+    const numeric = root.querySelector<HTMLInputElement>('input[type=number]')!;
+    expect(numeric.required).toBe(false);
+    expect(numeric.min).toBe('0');
+    const form = root.querySelector<HTMLFormElement>('form')!;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    const request = http.expectOne({ method: 'POST', url: '/lucisgest-api/utenti.php' });
+    expect(request.request.body).toEqual({
+      nome_personaggio: 'Ada', nome_giocatore: null, valori: { 5: null },
+    });
+    request.flush({ ok: true }, { status: 201, statusText: 'Created' });
+    await fixture.whenStable();
+    http.expectOne('/lucisgest-api/utenti.php').flush({ ...data, prossimo_numero: 3 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Scheda creata');
+
+    root.querySelector<HTMLButtonElement>('button')!.click();
+    fixture.detectChanges();
+    const secondCharacter = root.querySelector<HTMLInputElement>('[formControlName=nome_personaggio]')!;
+    secondCharacter.value = 'Ada zero';
+    secondCharacter.dispatchEvent(new Event('input'));
+    const zero = root.querySelector<HTMLInputElement>('input[type=number]')!;
+    zero.value = '0';
+    zero.dispatchEvent(new Event('input'));
+    root.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    const zeroRequest = http.expectOne({ method: 'POST', url: '/lucisgest-api/utenti.php' });
+    expect(zeroRequest.request.body).toEqual({
+      nome_personaggio: 'Ada zero', nome_giocatore: null, valori: { 5: 0 },
+    });
+    zeroRequest.flush({ ok: true }, { status: 201, statusText: 'Created' });
+    await fixture.whenStable();
+    http.expectOne('/lucisgest-api/utenti.php').flush({ ...data, prossimo_numero: 4 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Scheda creata');
+  });
+
   it('mantiene i dati inseriti dopo un errore e invia il nome modificato per l’evento scelto', async () => {
     const fixture = setup('amministratore');
     http.expectOne('/lucisgest-api/eventi.php').flush({ eventi: [{ id: 4, nome: 'Uno' }] });
