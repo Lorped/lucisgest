@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Creato il: Dic 29, 2026 alle 21:34
+-- Creato il: Dic 29, 2026 alle 23:44
 -- Versione del server: 8.4.13-0ubuntu0.26.04.1
 -- Versione PHP: 8.5.4
 
@@ -100,10 +100,11 @@ CREATE TABLE `messaggi` (
   `id_messaggio` bigint NOT NULL,
   `id_scheda` bigint UNSIGNED NOT NULL,
   `id_evento` int NOT NULL,
-  `nome_personaggio` int NOT NULL,
+  `nome_personaggio` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `ora` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `destinatario` int NOT NULL,
-  `testo` varchar(2048) COLLATE utf8mb4_unicode_ci NOT NULL
+  `testo` varchar(2048) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `id_scheda_mittente` bigint UNSIGNED GENERATED ALWAYS AS (nullif(`id_scheda`,0)) STORED
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -181,7 +182,8 @@ CREATE TABLE `scheda` (
   `nome_personaggio` varchar(150) NOT NULL,
   `nome_giocatore` varchar(150) NOT NULL,
   `userid` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs NOT NULL,
-  `password_hash` varbinary(255) NOT NULL
+  `password_hash` varbinary(255) NOT NULL,
+  `push_token` varchar(512) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL
 ) ;
 
 -- --------------------------------------------------------
@@ -261,7 +263,8 @@ ALTER TABLE `gruppi_oggetti_membri`
 --
 ALTER TABLE `messaggi`
   ADD PRIMARY KEY (`id_messaggio`),
-  ADD KEY `fk_scheda` (`id_scheda`);
+  ADD KEY `fk_scheda` (`id_scheda`),
+  ADD KEY `fk_messaggi_mittente` (`id_scheda_mittente`);
 
 --
 -- Indici per le tabelle `oggetto`
@@ -301,7 +304,8 @@ ALTER TABLE `scheda`
   ADD PRIMARY KEY (`id_scheda`),
   ADD UNIQUE KEY `uq_scheda_accesso` (`id_evento`,`userid`),
   ADD UNIQUE KEY `uq_scheda_evento` (`id_scheda`,`id_evento`),
-  ADD UNIQUE KEY `uq_scheda_userid` (`userid`);
+  ADD UNIQUE KEY `uq_scheda_userid` (`userid`),
+  ADD UNIQUE KEY `uq_scheda_push_token` (`push_token`);
 
 --
 -- Indici per le tabelle `utente`
@@ -417,7 +421,7 @@ ALTER TABLE `gruppi_oggetti_membri`
 -- Limiti per la tabella `messaggi`
 --
 ALTER TABLE `messaggi`
-  ADD CONSTRAINT `fk_scheda` FOREIGN KEY (`id_scheda`) REFERENCES `scheda` (`id_scheda`) ON DELETE RESTRICT ON UPDATE RESTRICT;
+  ADD CONSTRAINT `fk_messaggi_mittente` FOREIGN KEY (`id_scheda_mittente`) REFERENCES `scheda` (`id_scheda`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 --
 -- Limiti per la tabella `oggetto`
