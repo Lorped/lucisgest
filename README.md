@@ -30,8 +30,8 @@ dell'evento se non viene modificato; la creazione è atomica. Le password dei
 gestori accettano fino a 72 byte. Un gestore non può effettuare il login quando
 il suo evento è `onhold`; le sessioni già attive non vengono interrotte.
 Un evento può essere cancellato solo quando è `onhold`; la conferma esplicita
-avvia una transazione che rimuove i dati collegati e l'account del gestore
-rispettando i vincoli referenziali.
+avvia una transazione che rimuove i dati collegati (messaggi compresi) e
+l'account del gestore rispettando i vincoli referenziali.
 
 ### Gestione campi
 

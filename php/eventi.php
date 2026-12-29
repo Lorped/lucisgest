@@ -183,6 +183,10 @@ try {
         $statement->bind_param('i', $input['id']);
         $statement->execute();
 
+        $statement = $db->prepare('DELETE FROM messaggi WHERE id_evento = ?');
+        $statement->bind_param('i', $input['id']);
+        $statement->execute();
+
         $statement = $db->prepare('DELETE FROM scheda WHERE id_evento = ?');
         $statement->bind_param('i', $input['id']);
         $statement->execute();
