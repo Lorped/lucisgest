@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Creato il: Dic 29, 2026 alle 13:24
+-- Creato il: Dic 29, 2026 alle 21:34
 -- Versione del server: 8.4.13-0ubuntu0.26.04.1
 -- Versione PHP: 8.5.4
 
@@ -88,6 +88,22 @@ CREATE TABLE `gruppi_oggetti` (
 CREATE TABLE `gruppi_oggetti_membri` (
   `id_gruppo` int NOT NULL,
   `id_oggetto` int NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Struttura della tabella `messaggi`
+--
+
+CREATE TABLE `messaggi` (
+  `id_messaggio` bigint NOT NULL,
+  `id_scheda` bigint UNSIGNED NOT NULL,
+  `id_evento` int NOT NULL,
+  `nome_personaggio` int NOT NULL,
+  `ora` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `destinatario` int NOT NULL,
+  `testo` varchar(2048) COLLATE utf8mb4_unicode_ci NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -241,6 +257,13 @@ ALTER TABLE `gruppi_oggetti_membri`
   ADD KEY `fk_oggotto` (`id_oggetto`);
 
 --
+-- Indici per le tabelle `messaggi`
+--
+ALTER TABLE `messaggi`
+  ADD PRIMARY KEY (`id_messaggio`),
+  ADD KEY `fk_scheda` (`id_scheda`);
+
+--
 -- Indici per le tabelle `oggetto`
 --
 ALTER TABLE `oggetto`
@@ -325,6 +348,12 @@ ALTER TABLE `gruppi_oggetti`
   MODIFY `id_gruppo` int NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT per la tabella `messaggi`
+--
+ALTER TABLE `messaggi`
+  MODIFY `id_messaggio` bigint NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT per la tabella `oggetto`
 --
 ALTER TABLE `oggetto`
@@ -383,6 +412,12 @@ ALTER TABLE `gruppi_oggetti`
 ALTER TABLE `gruppi_oggetti_membri`
   ADD CONSTRAINT `fk_gruppo` FOREIGN KEY (`id_gruppo`) REFERENCES `gruppi_oggetti` (`id_gruppo`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   ADD CONSTRAINT `fk_oggotto` FOREIGN KEY (`id_oggetto`) REFERENCES `oggetto` (`id_oggetto`) ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+--
+-- Limiti per la tabella `messaggi`
+--
+ALTER TABLE `messaggi`
+  ADD CONSTRAINT `fk_scheda` FOREIGN KEY (`id_scheda`) REFERENCES `scheda` (`id_scheda`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 --
 -- Limiti per la tabella `oggetto`
