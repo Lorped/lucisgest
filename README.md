@@ -29,12 +29,16 @@ eventi e relativi gestori, reimpostare le password e cambiare lo stato tra
 dell'evento se non viene modificato; la creazione è atomica. Le password dei
 gestori accettano fino a 72 byte. Un gestore non può effettuare il login quando
 il suo evento è `onhold`; le sessioni già attive non vengono interrotte.
+Un evento può essere cancellato solo quando è `onhold`; la conferma esplicita
+avvia una transazione che rimuove i dati collegati e l'account del gestore
+rispettando i vincoli referenziali.
 
 ### Gestione campi
 
 I gestori possono creare i campi del proprio evento: numerici con limiti interi
-tra 0 e 2147483647, con minimo inferiore al massimo, liste
-con almeno un'opzione e attributi sì/no. Il gestore può modificarne il nome,
+tra 0 e 2147483647, con minimo inferiore al massimo; numerici opzionali con
+minimo fisso a 0 e massimo indicato; liste con almeno un'opzione e attributi sì/no.
+Il gestore può modificarne il nome,
 i limiti numerici e le opzioni delle liste, o eliminarli insieme ai relativi
 valori nelle schede, anche con la configurazione bloccata; il blocco impedisce
 l'aggiunta di nuovi campi.
@@ -45,6 +49,10 @@ richiede conferma se usato nelle schede e aggiorna il testo visualizzato.
 Gli amministratori accedono alla stessa gestione scegliendo esplicitamente
 un evento; possono cambiarlo solo dopo aver salvato o annullato le modifiche
 ai campi in corso.
+
+Per abilitare i campi numerici opzionali su un database esistente, applicare
+una sola volta `../migrazione-campi-opzionali.sql` dopo un backup e dopo aver
+fermato le scritture.
 
 ### Gestione oggetti
 

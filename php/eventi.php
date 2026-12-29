@@ -77,7 +77,7 @@ try {
             || ($gestore !== '' && !preg_match('/^.{1,100}$/usD', $gestore))) {
             respond(400, ['error' => 'Nome evento o gestore non valido']);
         }
-    } elseif (in_array($input['action'], ['password', 'status'], true)) {
+    } elseif (in_array($input['action'], ['password', 'status', 'delete'], true)) {
         if (!isset($input['id']) || !is_int($input['id']) || $input['id'] < 1) {
             respond(400, ['error' => 'Evento non valido']);
         }
@@ -113,6 +113,101 @@ try {
         $db->commit();
         $inTransaction = false;
         respond(201, ['id' => $eventId, 'gestore' => $gestore]);
+    }
+
+    if ($input['action'] === 'delete') {
+        $db->begin_transaction();
+        $inTransaction = true;
+        $statement = $db->prepare('SELECT id_gestore, status FROM evento WHERE id_evento = ? FOR UPDATE');
+        $statement->bind_param('i', $input['id']);
+        $statement->execute();
+        $event = $statement->get_result()->fetch_assoc();
+        if (!$event) {
+            $db->rollback();
+            $inTransaction = false;
+            respond(404, ['error' => 'Evento non trovato']);
+        }
+        if ($event['status'] !== 'onhold') {
+            $db->rollback();
+            $inTransaction = false;
+            respond(409, ['error' => "Metti l'evento in on-hold prima di eliminarlo"]);
+        }
+
+        $managerId = (int) $event['id_gestore'];
+        $statement = $db->prepare("SELECT id_utente FROM utente WHERE id_utente = ? AND ruolo = 'gestore' FOR UPDATE");
+        $statement->bind_param('i', $managerId);
+        $statement->execute();
+        if (!$statement->get_result()->fetch_assoc()) {
+            $db->rollback();
+            $inTransaction = false;
+            respond(409, ['error' => 'Gestore associato non valido']);
+        }
+
+        $statement = $db->prepare('DELETE FROM valore_scheda WHERE id_evento = ?');
+        $statement->bind_param('i', $input['id']);
+        $statement->execute();
+
+        $statement = $db->prepare('DELETE oo FROM opzione_oggetto oo
+            LEFT JOIN oggetto o ON o.id_oggetto = oo.id_oggetto
+            LEFT JOIN campo_evento c ON c.id_campo = oo.id_campo
+            WHERE o.id_evento = ? OR c.id_evento = ?');
+        $statement->bind_param('ii', $input['id'], $input['id']);
+        $statement->execute();
+
+        $statement = $db->prepare('DELETE oc FROM opzione_campo oc
+            JOIN campo_evento c ON c.id_campo = oc.id_campo WHERE c.id_evento = ?');
+        $statement->bind_param('i', $input['id']);
+        $statement->execute();
+
+        $statement = $db->prepare('DELETE gom FROM gruppi_oggetti_membri gom
+            LEFT JOIN gruppi_oggetti g ON g.id_gruppo = gom.id_gruppo
+            LEFT JOIN oggetto o ON o.id_oggetto = gom.id_oggetto
+            WHERE g.id_evento = ? OR o.id_evento = ?');
+        $statement->bind_param('ii', $input['id'], $input['id']);
+        $statement->execute();
+
+        $statement = $db->prepare('DELETE cg FROM completamento_gruppo cg
+            JOIN gruppi_oggetti g ON g.id_gruppo = cg.id_gruppo WHERE g.id_evento = ?');
+        $statement->bind_param('i', $input['id']);
+        $statement->execute();
+
+        $statement = $db->prepare('DELETE FROM gruppi_oggetti WHERE id_evento = ?');
+        $statement->bind_param('i', $input['id']);
+        $statement->execute();
+
+        $statement = $db->prepare('DELETE FROM oggetto WHERE id_evento = ?');
+        $statement->bind_param('i', $input['id']);
+        $statement->execute();
+
+        $statement = $db->prepare('DELETE FROM campo_evento WHERE id_evento = ?');
+        $statement->bind_param('i', $input['id']);
+        $statement->execute();
+
+        $statement = $db->prepare('DELETE FROM scheda WHERE id_evento = ?');
+        $statement->bind_param('i', $input['id']);
+        $statement->execute();
+
+        $statement = $db->prepare('DELETE FROM evento WHERE id_evento = ?');
+        $statement->bind_param('i', $input['id']);
+        $statement->execute();
+        if ($statement->affected_rows !== 1) {
+            $db->rollback();
+            $inTransaction = false;
+            respond(404, ['error' => 'Evento non trovato']);
+        }
+
+        $statement = $db->prepare('SELECT id_evento FROM evento WHERE id_gestore = ? LIMIT 1');
+        $statement->bind_param('i', $managerId);
+        $statement->execute();
+        if (!$statement->get_result()->fetch_assoc()) {
+            $statement = $db->prepare("DELETE FROM utente WHERE id_utente = ? AND ruolo = 'gestore'");
+            $statement->bind_param('i', $managerId);
+            $statement->execute();
+        }
+
+        $db->commit();
+        $inTransaction = false;
+        respond(200, ['ok' => true]);
     }
 
     if ($input['action'] === 'status') {

@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -25,8 +25,12 @@ interface Evento {
 })
 export class Creaevento {
   private readonly http = inject(HttpClient);
+  private readonly injector = inject(Injector);
   private readonly pageTitle = viewChild.required<ElementRef<HTMLHeadingElement>>('pageTitle');
+  private readonly deleteDialog = viewChild.required<ElementRef<HTMLDialogElement>>('deleteDialog');
   protected readonly eventi = signal<Evento[]>([]);
+  protected readonly deleteTarget = signal<Evento | null>(null);
+  protected readonly deleteConfirmed = signal(false);
   protected readonly loaded = signal(false);
   protected readonly pending = signal(false);
   protected readonly error = signal('');
@@ -134,8 +138,60 @@ export class Creaevento {
     }
   }
 
+  protected requestDelete(evento: Evento): void {
+    if (this.pending() || evento.status !== 'onhold') return;
+    this.error.set('');
+    this.deleteTarget.set(evento);
+    this.deleteConfirmed.set(false);
+    afterNextRender(() => {
+      const dialog = this.deleteDialog().nativeElement;
+      if (!dialog.open && this.deleteTarget()?.id === evento.id) dialog.showModal();
+    }, { injector: this.injector });
+  }
+
+  protected changeDeleteConfirmation(event: Event): void {
+    const checkbox = event.target;
+    if (checkbox instanceof HTMLInputElement) this.deleteConfirmed.set(checkbox.checked);
+  }
+
+  protected cancelDeleteDialog(event?: Event): void {
+    event?.preventDefault();
+    if (this.pending()) return;
+    const dialog = this.deleteDialog().nativeElement;
+    if (dialog.open) dialog.close();
+    else this.deleteDialogClosed();
+  }
+
+  protected deleteDialogClosed(): void {
+    this.deleteTarget.set(null);
+    this.deleteConfirmed.set(false);
+  }
+
+  protected async deleteEvent(): Promise<void> {
+    const evento = this.deleteTarget();
+    if (this.pending() || !evento || evento.status !== 'onhold' || !this.deleteConfirmed()) return;
+    this.pending.set(true);
+    this.error.set('');
+    this.message.set('');
+    try {
+      await firstValueFrom(this.http.post('/lucisgest-api/eventi.php', { action: 'delete', id: evento.id }));
+      this.passwordForm.reset();
+      this.showResetPassword.set(false);
+      this.message.set(`Evento ${evento.nome} eliminato.`);
+      this.pending.set(false);
+      this.cancelDeleteDialog();
+      await this.load();
+    } catch (error) {
+      this.pending.set(false);
+      this.cancelDeleteDialog();
+      this.showError(error);
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
   private showError(error: unknown): void {
-    if (error instanceof HttpErrorResponse && (error.status === 400 || error.status === 409)
+    if (error instanceof HttpErrorResponse && [400, 404, 409].includes(error.status)
       && typeof error.error?.error === 'string') {
       this.error.set(error.error.error);
     } else if (error instanceof HttpErrorResponse && error.status === 403) {

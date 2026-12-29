@@ -48,6 +48,12 @@
             <mat-slide-toggle [checked]="evento.status === 'attivo'" [disabled]="pending()" (change)="changeStatus(evento, $event)">
               {{ evento.status === 'attivo' ? 'Attivo' : 'On hold' }}
             </mat-slide-toggle>
+            @if (evento.status === 'onhold') {
+              <button matButton="outlined" type="button" [disabled]="pending()"
+                [attr.aria-label]="'Cancella evento ' + evento.nome" (click)="requestDelete(evento)">
+                Cancella
+              </button>
+            }
           </li>
         }
       </ul>
@@ -72,4 +78,23 @@
       </form>
     }
   </section>
+  <dialog #deleteDialog aria-labelledby="delete-title" aria-describedby="delete-description"
+    (cancel)="cancelDeleteDialog($event)" (close)="deleteDialogClosed()">
+    @if (deleteTarget(); as evento) {
+      <h2 id="delete-title">Cancella evento</h2>
+      <p id="delete-description">
+        Questa operazione cancellerà definitivamente l'evento "{{ evento.nome }}" e tutti i campi, le schede,
+        gli oggetti, l'account del gestore e gli altri dati associati. Non sarà possibile annullarla.
+      </p>
+      <label class="delete-confirmation">
+        <input type="checkbox" [checked]="deleteConfirmed()" (change)="changeDeleteConfirmation($event)" autofocus>
+        Confermo di voler cancellare l'evento, l'account del gestore e tutti i dati associati.
+      </label>
+      <div class="delete-actions">
+        <button matButton="outlined" type="button" [disabled]="pending()" (click)="cancelDeleteDialog()">Annulla</button>
+        <button matButton="filled" type="button"
+          [disabled]="pending() || !deleteConfirmed()" (click)="deleteEvent()">Procedi</button>
+      </div>
+    }
+  </dialog>
 </main>

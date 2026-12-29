@@ -33,10 +33,11 @@ describe('Gestioneutenti', () => {
         { id: 1, nome: 'Forza', tipo: 'N' },
         { id: 2, nome: 'Clan', tipo: 'L' },
         { id: 3, nome: 'Coraggioso', tipo: 'A' },
+        { id: 4, nome: 'Bonus facoltativo', tipo: 'O' },
       ],
       schede: [
         { id: '18446744073709551615', nome_personaggio: 'Ada', userid: 'ada01', nome_giocatore: 'Anna',
-          valori: { 1: '0.0000', 2: 'Blu', 3: 'Sì' } },
+          valori: { 1: '0.0000', 2: 'Blu', 3: 'Sì', 4: '0' } },
         { id: '8', nome_personaggio: 'Bruno', userid: 'bruno02', nome_giocatore: 'Paolo', valori: {} },
       ],
     });
@@ -49,19 +50,20 @@ describe('Gestioneutenti', () => {
     await select.clickOptions({ text: 'Forza' });
     await select.clickOptions({ text: 'Clan' });
     await select.clickOptions({ text: 'Coraggioso' });
+    await select.clickOptions({ text: 'Bonus facoltativo' });
     await select.close();
     fixture.detectChanges();
     const rows = root.querySelectorAll<HTMLTableRowElement>('tbody tr');
     expect(rows).toHaveLength(2);
     expect(Array.from(rows[0].cells, (cell) => cell.textContent?.trim()))
-      .toEqual(['Ada', 'ada01', 'Anna', '0.0000', 'Blu', 'Sì']);
+      .toEqual(['Ada', 'ada01', 'Anna', '0.0000', 'Blu', 'Sì', '0']);
     expect(Array.from(rows[1].cells, (cell) => cell.textContent?.trim()))
-      .toEqual(['Bruno', 'bruno02', 'Paolo', '—', '—', 'No']);
+      .toEqual(['Bruno', 'bruno02', 'Paolo', '—', '—', 'No', '—']);
     await select.clickOptions({ text: 'Clan' });
     await select.close();
     fixture.detectChanges();
     expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
-      .toEqual(['Ada', 'ada01', 'Anna', '0.0000', 'Sì']);
+      .toEqual(['Ada', 'ada01', 'Anna', '0.0000', 'Sì', '0']);
   });
 
   it('riordina le colonne dal titolo mantenendo i valori e la selezione', async () => {

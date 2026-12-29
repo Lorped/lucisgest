@@ -128,4 +128,50 @@ describe('Creaevento', () => {
     expect(root.querySelector<HTMLInputElement>('#new-password')?.value).toBe('');
     expect(root.textContent).toContain('Password del gestore reimpostata');
   });
+
+  it('allows deleting only on-hold events after explicit checkbox confirmation', async () => {
+    const fixture = await setup();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('[aria-label="Cancella evento Festival"]')).toBeNull();
+
+    root.querySelector<HTMLButtonElement>('mat-slide-toggle button')!.click();
+    const statusRequest = http.expectOne('/lucisgest-api/eventi.php');
+    statusRequest.flush({ ok: true });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const deleteButton = root.querySelector<HTMLButtonElement>('[aria-label="Cancella evento Festival"]')!;
+    const dialog = root.querySelector<HTMLDialogElement>('dialog')!;
+    dialog.showModal = () => dialog.setAttribute('open', '');
+    dialog.close = () => {
+      dialog.removeAttribute('open');
+      dialog.dispatchEvent(new Event('close'));
+    };
+    deleteButton.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(dialog.open).toBe(true);
+
+    const proceed = dialog.querySelector<HTMLButtonElement>('.delete-actions button:last-child')!;
+    expect(proceed.disabled).toBe(true);
+    proceed.click();
+    http.expectNone('/lucisgest-api/eventi.php');
+    const checkbox = dialog.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(proceed.disabled).toBe(false);
+    proceed.click();
+
+    const deleteRequest = http.expectOne('/lucisgest-api/eventi.php');
+    expect(deleteRequest.request.body).toEqual({ action: 'delete', id: 7 });
+    deleteRequest.flush({ ok: true });
+    await Promise.resolve();
+    http.expectOne('/lucisgest-api/eventi.php').flush({ eventi: [], prossimo: 8 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(dialog.open).toBe(false);
+    expect(root.textContent).toContain('Evento Festival eliminato.');
+    expect(root.textContent).toContain('Nessun evento disponibile.');
+  });
 });

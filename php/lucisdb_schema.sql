@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Creato il: Dic 28, 2026 alle 18:06
+-- Creato il: Dic 29, 2026 alle 13:24
 -- Versione del server: 8.4.13-0ubuntu0.26.04.1
 -- Versione PHP: 8.5.4
 
@@ -210,21 +210,21 @@ ALTER TABLE `campo_evento`
   ADD UNIQUE KEY `uq_campo_evento_tipo` (`id_campo`,`id_evento`,`tipo`);
 
 --
--- Indici per le tabelle `evento`
---
-ALTER TABLE `evento`
-  ADD PRIMARY KEY (`id_evento`),
-  ADD UNIQUE KEY `uq_evento_nome` (`nome`),
-  ADD UNIQUE KEY `uq_evento_gestore` (`id_gestore`);
-
---
--- Indici per la tabella `completamento_gruppo`
+-- Indici per le tabelle `completamento_gruppo`
 --
 ALTER TABLE `completamento_gruppo`
   ADD PRIMARY KEY (`id_completamento`),
   ADD UNIQUE KEY `uq_completamento_scheda_gruppo` (`id_scheda`,`id_gruppo`),
   ADD KEY `idx_completamento_scansione` (`id_scheda`,`id_oggetto`),
   ADD KEY `idx_completamento_gruppo` (`id_gruppo`);
+
+--
+-- Indici per le tabelle `evento`
+--
+ALTER TABLE `evento`
+  ADD PRIMARY KEY (`id_evento`),
+  ADD UNIQUE KEY `uq_evento_nome` (`nome`),
+  ADD UNIQUE KEY `uq_evento_gestore` (`id_gestore`);
 
 --
 -- Indici per le tabelle `gruppi_oggetti`
@@ -307,16 +307,16 @@ ALTER TABLE `campo_evento`
   MODIFY `id_campo` int UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT per la tabella `evento`
---
-ALTER TABLE `evento`
-  MODIFY `id_evento` int UNSIGNED NOT NULL AUTO_INCREMENT;
-
---
 -- AUTO_INCREMENT per la tabella `completamento_gruppo`
 --
 ALTER TABLE `completamento_gruppo`
   MODIFY `id_completamento` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT per la tabella `evento`
+--
+ALTER TABLE `evento`
+  MODIFY `id_evento` int UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT per la tabella `gruppi_oggetti`
@@ -359,17 +359,17 @@ ALTER TABLE `campo_evento`
   ADD CONSTRAINT `fk_campo_evento` FOREIGN KEY (`id_evento`) REFERENCES `evento` (`id_evento`);
 
 --
+-- Limiti per la tabella `completamento_gruppo`
+--
+ALTER TABLE `completamento_gruppo`
+  ADD CONSTRAINT `fk_completamento_gruppo` FOREIGN KEY (`id_gruppo`) REFERENCES `gruppi_oggetti` (`id_gruppo`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_completamento_scansione` FOREIGN KEY (`id_scheda`,`id_oggetto`) REFERENCES `scansione` (`id_scheda`, `id_oggetto`) ON DELETE CASCADE;
+
+--
 -- Limiti per la tabella `evento`
 --
 ALTER TABLE `evento`
   ADD CONSTRAINT `fk_evento_gestore` FOREIGN KEY (`id_gestore`) REFERENCES `utente` (`id_utente`);
-
---
--- Limiti per la tabella `completamento_gruppo`
---
-ALTER TABLE `completamento_gruppo`
-  ADD CONSTRAINT `fk_completamento_scansione` FOREIGN KEY (`id_scheda`,`id_oggetto`) REFERENCES `scansione` (`id_scheda`, `id_oggetto`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_completamento_gruppo` FOREIGN KEY (`id_gruppo`) REFERENCES `gruppi_oggetti` (`id_gruppo`) ON DELETE SET NULL;
 
 --
 -- Limiti per la tabella `gruppi_oggetti`

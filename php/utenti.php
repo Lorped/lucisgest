@@ -227,6 +227,7 @@ try {
             'A' => 'Sì',
             'L' => $row['etichetta'] ?? 'Valore non disponibile',
             'N' => $row['valore_numerico'],
+            'O' => $row['valore_numerico'],
             default => throw new UnexpectedValueException('Tipo valore non valido'),
         };
         $schede[$id]['valori'][$row['id_campo']] = $valore;
