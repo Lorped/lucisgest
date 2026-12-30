@@ -40,7 +40,7 @@ if ($hasRequestedId && $requestedId === null) respond(400, ['error' => 'Evento n
 if ($requestedId !== null) {
     if (($method === 'GET' && (!is_string($requestedId) || !preg_match('/^[0-9]{1,10}$/D', $requestedId)))
         || ($method === 'POST' && !is_int($requestedId))
-        || $requestedId < 1 || $requestedId > 4294967295) {
+        || $requestedId < 1 || $requestedId > 2147483647) {
         respond(400, ['error' => 'Evento non valido']);
     }
     $requestedId = (int) $requestedId;

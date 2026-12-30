@@ -74,7 +74,7 @@ export class Modificaoggetto {
   private readonly fragmentDeleteButton = viewChild<ElementRef<HTMLButtonElement>>('fragmentDeleteButton');
   private readonly id = this.parseId(this.route.snapshot.paramMap.get('id'), 2147483647);
   protected readonly eventId = this.auth.user()?.ruolo === 'amministratore'
-    ? this.parseId(this.route.snapshot.queryParamMap.get('id_evento'), 4294967295) : null;
+    ? this.parseId(this.route.snapshot.queryParamMap.get('id_evento'), 2147483647) : null;
   protected readonly pending = signal(false);
   protected readonly oggetto = signal<Oggetto | null>(null);
   protected readonly evento = signal('');

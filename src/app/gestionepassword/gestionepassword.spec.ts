@@ -25,7 +25,7 @@ describe('Gestionepassword', () => {
   it('seleziona il personaggio, mostra la password e invia il reset individuale', async () => {
     const fixture = setup('gestore');
     http.expectOne('/lucisgest-api/password.php').flush({
-      evento: 'Festival', schede: [{ id: '18446744073709551615', nome_personaggio: 'Ada', userid: 'ev1-id1' }],
+      evento: 'Festival', schede: [{ id: '2147483647', nome_personaggio: 'Ada', userid: 'ev1-id1' }],
     });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -45,7 +45,7 @@ describe('Gestionepassword', () => {
     fixture.detectChanges();
     root.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
     const request = http.expectOne('/lucisgest-api/password.php');
-    expect(request.request.body).toEqual({ action: 'single', id: '18446744073709551615', password: 'nuova password' });
+    expect(request.request.body).toEqual({ action: 'single', id: '2147483647', password: 'nuova password' });
     request.flush({ ok: true });
     await fixture.whenStable();
     fixture.detectChanges();

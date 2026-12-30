@@ -39,7 +39,7 @@ $requestedId = $method === 'GET' ? ($_GET['id_evento'] ?? null) : ($input['id_ev
 if ($hasRequestedId) {
     if (($method === 'GET' && (!is_string($requestedId) || !preg_match('/^[0-9]{1,10}$/D', $requestedId)))
         || ($method === 'POST' && !is_int($requestedId))
-        || $requestedId < 1 || $requestedId > 4294967295) {
+        || $requestedId < 1 || $requestedId > 2147483647) {
         respond(400, ['error' => 'Evento non valido']);
     }
     $requestedId = (int) $requestedId;
@@ -103,8 +103,8 @@ try {
                 respond(400, ['error' => 'Selezione non valida']);
             }
             foreach ($ids as $id) {
-                if (!is_string($id) || !preg_match('/^[1-9][0-9]{0,19}$/D', $id)
-                    || (strlen($id) === 20 && strcmp($id, '18446744073709551615') > 0)) {
+                if (!is_string($id) || !preg_match('/^[1-9][0-9]{0,9}$/D', $id)
+                    || (strlen($id) === 10 && strcmp($id, '2147483647') > 0)) {
                     respond(400, ['error' => 'Selezione non valida']);
                 }
             }
@@ -122,7 +122,7 @@ try {
             if (!$statement->get_result()->fetch_assoc()) rejectWrite($db, 403, 'Evento non autorizzato');
 
             $check = $db->prepare('SELECT id_scheda FROM scheda
-                WHERE id_scheda = CAST(? AS UNSIGNED) AND id_evento = ? FOR UPDATE');
+                WHERE id_scheda = ? AND id_evento = ? FOR UPDATE');
             foreach ($ids as $id) {
                 $check->bind_param('si', $id, $eventId);
                 $check->execute();
@@ -130,10 +130,10 @@ try {
                     rejectWrite($db, 409, 'Una scheda selezionata non è più disponibile per questo evento');
                 }
             }
-            $messages = $db->prepare('DELETE FROM messaggi WHERE id_scheda = CAST(? AS UNSIGNED)
-                OR (id_evento = ? AND destinatario > 0 AND CAST(destinatario AS UNSIGNED) = CAST(? AS UNSIGNED))');
-            $values = $db->prepare('DELETE FROM valore_scheda WHERE id_scheda = CAST(? AS UNSIGNED) AND id_evento = ?');
-            $sheets = $db->prepare('DELETE FROM scheda WHERE id_scheda = CAST(? AS UNSIGNED) AND id_evento = ?');
+            $messages = $db->prepare('DELETE FROM messaggi WHERE id_scheda = ?
+                OR (id_evento = ? AND destinatario > 0 AND destinatario = ?)');
+            $values = $db->prepare('DELETE FROM valore_scheda WHERE id_scheda = ? AND id_evento = ?');
+            $sheets = $db->prepare('DELETE FROM scheda WHERE id_scheda = ? AND id_evento = ?');
             foreach ($ids as $id) {
                 $messages->bind_param('sis', $id, $eventId, $id);
                 $messages->execute();

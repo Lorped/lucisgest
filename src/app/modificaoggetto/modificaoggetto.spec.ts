@@ -210,6 +210,24 @@ describe('Modificaoggetto', () => {
     http.expectNone(() => true);
   });
 
+  it('rifiuta un identificativo evento oltre il limite INT', async () => {
+    const fixture = setup('amministratore', '7', '2147483648');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=alert]')?.textContent).toContain('non valido');
+    http.expectNone(() => true);
+  });
+
+  it('accetta il valore massimo INT per l’evento', async () => {
+    const fixture = setup('amministratore', '7', '2147483647');
+    http.expectOne('/lucisgest-api/oggetti.php?id=7&id_evento=2147483647').flush(
+      { error: 'Oggetto non trovato' }, { status: 404, statusText: 'Not Found' },
+    );
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=alert]')?.textContent).toContain('Oggetto non trovato');
+  });
+
   it('mostra un errore se l’oggetto non è disponibile', async () => {
     const fixture = setup('gestore', '7');
     http.expectOne('/lucisgest-api/oggetti.php?id=7').flush(

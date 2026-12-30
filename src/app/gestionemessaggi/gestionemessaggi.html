@@ -1,0 +1,84 @@
+<header>
+  <strong>LUCISGEST</strong>
+  <a routerLink="/gestione">Torna al menu</a>
+</header>
+<main>
+  <h1 #pageTitle tabindex="-1">Gestione messaggi</h1>
+  @if (isAdmin()) {
+    <section aria-labelledby="event-title">
+      <h2 id="event-title">Seleziona evento</h2>
+      @if (eventsLoaded()) {
+        @if (eventi().length === 0) {
+          <p>Nessun evento disponibile.</p>
+        } @else {
+          <mat-form-field>
+            <mat-label>Evento</mat-label>
+            <mat-select [value]="selectedEventId()" [disabled]="pending()" (selectionChange)="changeEvent($event)">
+              @for (evento of eventi(); track evento.id) {
+                <mat-option [value]="evento.id">{{ evento.nome }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+      }
+    </section>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+    @if (isAdmin() && !eventsLoaded()) {
+      <button matButton="outlined" type="button" (click)="loadEvents()" [disabled]="pending()">Ricarica eventi</button>
+    } @else {
+      <button matButton="outlined" type="button" (click)="load()" [disabled]="pending()">Ricarica dati</button>
+    }
+  }
+  @if (message()) {
+    <p role="status">{{ message() }}</p>
+  }
+  @if (loaded()) {
+    <section aria-labelledby="messages-title">
+      <h2 id="messages-title">Messaggi dell'evento {{ evento() }}</h2>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>Invia messaggio</mat-panel-title>
+        </mat-expansion-panel-header>
+        <app-tabella-utenti [campi]="campi()" [schede]="schede()" [pending]="pending()" [(selectedIds)]="selectedIds" />
+        <form [formGroup]="form" (ngSubmit)="send()">
+          <mat-form-field class="message-field">
+            <mat-label>Messaggio</mat-label>
+            <textarea matInput formControlName="testo" [readonly]="pending()" maxlength="2048" required rows="4"></textarea>
+            <mat-hint>Massimo 2048 caratteri.</mat-hint>
+            <mat-error>Inserisci un messaggio di massimo 2048 caratteri.</mat-error>
+          </mat-form-field>
+          <button matButton="filled" type="submit"
+            [disabled]="pending() || selectedIds().size === 0 || testo.invalid">Invia messaggio</button>
+        </form>
+      </mat-expansion-panel>
+      @if (messaggi().length === 0) {
+        <p>Nessun messaggio per questo evento.</p>
+      } @else {
+        <div class="table-container">
+          <table mat-table [dataSource]="messaggi()" aria-label="Messaggi dell'evento">
+            <ng-container matColumnDef="ora">
+              <th mat-header-cell *matHeaderCellDef scope="col">Data e ora</th>
+              <td mat-cell *matCellDef="let messaggio">{{ messaggio.ora }}</td>
+            </ng-container>
+            <ng-container matColumnDef="mittente">
+              <th mat-header-cell *matHeaderCellDef scope="col">Mittente</th>
+              <td mat-cell *matCellDef="let messaggio">{{ messaggio.mittente }}</td>
+            </ng-container>
+            <ng-container matColumnDef="destinatario">
+              <th mat-header-cell *matHeaderCellDef scope="col">Destinatario</th>
+              <td mat-cell *matCellDef="let messaggio">{{ messaggio.destinatario }}</td>
+            </ng-container>
+            <ng-container matColumnDef="testo">
+              <th mat-header-cell *matHeaderCellDef scope="col">Messaggio</th>
+              <td mat-cell *matCellDef="let messaggio" class="message-text">{{ messaggio.testo }}</td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="columns"></tr>
+            <tr mat-row *matRowDef="let row; columns: columns"></tr>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</main>

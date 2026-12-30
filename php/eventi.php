@@ -78,7 +78,7 @@ try {
             respond(400, ['error' => 'Nome evento o gestore non valido']);
         }
     } elseif (in_array($input['action'], ['password', 'status', 'delete'], true)) {
-        if (!isset($input['id']) || !is_int($input['id']) || $input['id'] < 1) {
+        if (!isset($input['id']) || !is_int($input['id']) || $input['id'] < 1 || $input['id'] > 2147483647) {
             respond(400, ['error' => 'Evento non valido']);
         }
     } else {

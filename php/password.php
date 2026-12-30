@@ -39,7 +39,7 @@ $requestedId = $method === 'GET' ? ($_GET['id_evento'] ?? null) : ($input['id_ev
 if ($hasId) {
     if (($method === 'GET' && (!is_string($requestedId) || !preg_match('/^[0-9]{1,10}$/D', $requestedId)))
         || ($method === 'POST' && !is_int($requestedId))
-        || $requestedId < 1 || $requestedId > 4294967295) {
+        || $requestedId < 1 || $requestedId > 2147483647) {
         respond(400, ['error' => 'Evento non valido']);
     }
     $requestedId = (int) $requestedId;
@@ -88,8 +88,8 @@ try {
     if ($action === 'single') {
         $id = $input['id'] ?? null;
         $password = $input['password'] ?? null;
-        if (!is_string($id) || !preg_match('/^[1-9][0-9]{0,19}$/D', $id)
-            || (strlen($id) === 20 && strcmp($id, '18446744073709551615') > 0)
+        if (!is_string($id) || !preg_match('/^[1-9][0-9]{0,9}$/D', $id)
+            || (strlen($id) === 10 && strcmp($id, '2147483647') > 0)
             || !is_string($password) || $password === '' || strlen($password) > 72
             || str_contains($password, "\0")) {
             respond(400, ['error' => 'Scheda o password non valida: la password deve contenere da 1 a 72 byte']);

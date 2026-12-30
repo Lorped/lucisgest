@@ -10,7 +10,7 @@ Il server Angular inoltra `/lucisgest-api` al server web attraverso `proxy.conf.
 In produzione pubblicare Angular e l'API sulla stessa origine HTTPS, mantenendo
 `/lucisgest-api/auth.php`, `/lucisgest-api/eventi.php`, `/lucisgest-api/campi.php`,
 `/lucisgest-api/oggetti.php`, `/lucisgest-api/utenti.php` e
-`/lucisgest-api/password.php` disponibili e
+`/lucisgest-api/password.php`, `/lucisgest-api/messaggi.php` disponibili e
 proteggendo le API gestionali con controlli di sessione e autorizzazione lato
 server. Configurare anche limiti ai tentativi
 di accesso sul server.
@@ -120,6 +120,29 @@ se non viene modificato, usa il progressivo effettivo al salvataggio. La
 password numerica è generata casualmente dal server e ne viene conservato
 soltanto l'hash. La creazione della prima scheda blocca l'aggiunta di campi.
 
+### Gestione messaggi
+
+La pagina mostra i messaggi dell'evento dal più recente, con mittente e
+destinatario. I gestori accedono al proprio evento, gli amministratori ne
+selezionano uno. Nel pannello di invio si utilizza la stessa tabella di
+selezione utenti, comprese le colonne aggiuntive e il loro riordino.
+L'invio è atomico: il mittente è Narrazione (0) e, se sono selezionate tutte
+le schede presenti al momento dell'invio, viene creato un solo messaggio per
+tutti (destinatario -1); altrimenti viene creato un messaggio per destinatario.
+I messaggi per tutti sono visibili anche alle schede create successivamente.
+
+Su un database esistente, prima di usare le applicazioni aggiornate applicare
+`php/migrazione-messaggi.sql` dopo un backup e con le scritture sospese: la
+migrazione converte gli identificativi di evento e scheda e i relativi
+riferimenti in `INT` con segno, compreso il destinatario dei messaggi.
+I valori esistenti e i prossimi auto-incrementi devono rientrare nel limite
+2147483647; altrimenti il controllo interrompe la migrazione prima delle
+modifiche. La procedura richiede il privilegio `CREATE ROUTINE`. Se il controllo
+si interrompe, rimuovere la procedura
+`lucis_verifica_identificativi_int_20261230` prima di riprovare. Le modifiche
+allo schema non sono transazionali: per un errore successivo ripristinare il
+backup. Pubblicare anche gli script aggiornati di `lucisapp/php`.
+
 ### Gestione password
 
 Il gestore può reimpostare le password delle schede del proprio evento;
@@ -135,3 +158,10 @@ proteggere l'accesso e applicare limiti ai tentativi di autenticazione.
 
 ## Verifica
 Per verificare il progetto eseguire `npm run build` e `npm test -- --watch=false`.
+Per verificare la migrazione usare esclusivamente un server MySQL di test
+isolato, con un utente autorizzato a creare ed eliminare database temporanei:
+
+```bash
+LUCIS_TEST_MYSQL_SOCKET=/percorso/socket LUCIS_TEST_MYSQL_USER=root \
+  node --test php/tests/migrazione-int.test.mjs
+```

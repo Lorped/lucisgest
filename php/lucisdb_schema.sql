@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Creato il: Dic 29, 2026 alle 23:44
+-- Creato il: Dic 30, 2026 alle 15:51
 -- Versione del server: 8.4.13-0ubuntu0.26.04.1
 -- Versione PHP: 8.5.4
 
@@ -29,7 +29,7 @@ SET time_zone = "+00:00";
 
 CREATE TABLE `campo_evento` (
   `id_campo` int UNSIGNED NOT NULL,
-  `id_evento` int UNSIGNED NOT NULL,
+  `id_evento` int NOT NULL,
   `nome` varchar(100) NOT NULL,
   `tipo` char(1) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `minimo` int DEFAULT NULL,
@@ -45,7 +45,7 @@ CREATE TABLE `campo_evento` (
 
 CREATE TABLE `completamento_gruppo` (
   `id_completamento` bigint UNSIGNED NOT NULL,
-  `id_scheda` bigint UNSIGNED NOT NULL,
+  `id_scheda` int NOT NULL,
   `id_gruppo` int DEFAULT NULL,
   `id_oggetto` int NOT NULL,
   `nomegruppo` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -59,7 +59,7 @@ CREATE TABLE `completamento_gruppo` (
 --
 
 CREATE TABLE `evento` (
-  `id_evento` int UNSIGNED NOT NULL,
+  `id_evento` int NOT NULL,
   `nome` varchar(150) NOT NULL,
   `configurazione_bloccata` tinyint UNSIGNED NOT NULL DEFAULT '0',
   `id_gestore` int UNSIGNED NOT NULL,
@@ -74,7 +74,7 @@ CREATE TABLE `evento` (
 
 CREATE TABLE `gruppi_oggetti` (
   `id_gruppo` int NOT NULL,
-  `id_evento` int UNSIGNED NOT NULL,
+  `id_evento` int NOT NULL,
   `nomegruppo` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
   `completamento` varchar(1024) COLLATE utf8mb4_unicode_ci NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -98,13 +98,13 @@ CREATE TABLE `gruppi_oggetti_membri` (
 
 CREATE TABLE `messaggi` (
   `id_messaggio` bigint NOT NULL,
-  `id_scheda` bigint UNSIGNED NOT NULL,
+  `id_scheda` int NOT NULL,
   `id_evento` int NOT NULL,
   `nome_personaggio` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `ora` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `destinatario` int NOT NULL,
   `testo` varchar(2048) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `id_scheda_mittente` bigint UNSIGNED GENERATED ALWAYS AS (nullif(`id_scheda`,0)) STORED
+  `id_scheda_mittente` int GENERATED ALWAYS AS (nullif(`id_scheda`,0)) STORED
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -115,7 +115,7 @@ CREATE TABLE `messaggi` (
 
 CREATE TABLE `oggetto` (
   `id_oggetto` int NOT NULL,
-  `id_evento` int UNSIGNED NOT NULL,
+  `id_evento` int NOT NULL,
   `barcode` varchar(25) COLLATE utf8mb4_unicode_ci NOT NULL,
   `nomeoggetto` varchar(1024) COLLATE utf8mb4_unicode_ci NOT NULL,
   `descrizione` text COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -162,7 +162,7 @@ CREATE TABLE `opzione_oggetto` (
 --
 
 CREATE TABLE `scansione` (
-  `id_scheda` bigint UNSIGNED NOT NULL,
+  `id_scheda` int NOT NULL,
   `id_oggetto` int NOT NULL,
   `data_scansione` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `esito` json NOT NULL,
@@ -177,8 +177,8 @@ CREATE TABLE `scansione` (
 --
 
 CREATE TABLE `scheda` (
-  `id_scheda` bigint UNSIGNED NOT NULL,
-  `id_evento` int UNSIGNED NOT NULL,
+  `id_scheda` int NOT NULL,
+  `id_evento` int NOT NULL,
   `nome_personaggio` varchar(150) NOT NULL,
   `nome_giocatore` varchar(150) NOT NULL,
   `userid` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs NOT NULL,
@@ -206,8 +206,8 @@ CREATE TABLE `utente` (
 --
 
 CREATE TABLE `valore_scheda` (
-  `id_scheda` bigint UNSIGNED NOT NULL,
-  `id_evento` int UNSIGNED NOT NULL,
+  `id_scheda` int NOT NULL,
+  `id_evento` int NOT NULL,
   `id_campo` int UNSIGNED NOT NULL,
   `tipo` char(1) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `valore_numerico` int DEFAULT NULL,
@@ -319,9 +319,9 @@ ALTER TABLE `utente`
 --
 ALTER TABLE `valore_scheda`
   ADD PRIMARY KEY (`id_scheda`,`id_campo`),
+  ADD KEY `fk_valore_opzione` (`id_campo`,`id_opzione`),
   ADD KEY `fk_valore_scheda` (`id_scheda`,`id_evento`),
-  ADD KEY `fk_valore_campo` (`id_campo`,`id_evento`,`tipo`),
-  ADD KEY `fk_valore_opzione` (`id_campo`,`id_opzione`);
+  ADD KEY `fk_valore_campo` (`id_campo`,`id_evento`,`tipo`);
 
 --
 -- AUTO_INCREMENT per le tabelle scaricate
@@ -343,7 +343,7 @@ ALTER TABLE `completamento_gruppo`
 -- AUTO_INCREMENT per la tabella `evento`
 --
 ALTER TABLE `evento`
-  MODIFY `id_evento` int UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id_evento` int NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT per la tabella `gruppi_oggetti`
@@ -373,7 +373,7 @@ ALTER TABLE `opzione_oggetto`
 -- AUTO_INCREMENT per la tabella `scheda`
 --
 ALTER TABLE `scheda`
-  MODIFY `id_scheda` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id_scheda` int NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT per la tabella `utente`

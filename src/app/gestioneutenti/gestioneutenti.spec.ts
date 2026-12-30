@@ -28,7 +28,7 @@ describe('Gestioneutenti', () => {
   it('seleziona le schede, chiede conferma e mantiene la selezione in caso di errore', async () => {
     const fixture = setup('gestore');
     const schede = [
-      { id: '18446744073709551615', nome_personaggio: 'Ada', userid: 'ada', nome_giocatore: 'Anna', valori: {} },
+      { id: '2147483647', nome_personaggio: 'Ada', userid: 'ada', nome_giocatore: 'Anna', valori: {} },
       { id: '8', nome_personaggio: 'Bruno', userid: 'bruno', nome_giocatore: 'Paolo', valori: {} },
     ];
     http.expectOne('/lucisgest-api/utenti.php').flush({ evento: 'Festival', campi: [], schede, prossimo_numero: 3 });
@@ -55,7 +55,7 @@ describe('Gestioneutenti', () => {
     http.expectNone({ method: 'POST', url: '/lucisgest-api/utenti.php' });
     remove.click();
     let request = http.expectOne({ method: 'POST', url: '/lucisgest-api/utenti.php' });
-    expect(request.request.body).toEqual({ action: 'delete', ids: ['18446744073709551615'] });
+    expect(request.request.body).toEqual({ action: 'delete', ids: ['2147483647'] });
     request.flush({ error: 'Scheda non disponibile' }, { status: 409, statusText: 'Conflict' });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -117,7 +117,7 @@ describe('Gestioneutenti', () => {
         { id: 4, nome: 'Bonus facoltativo', tipo: 'O' },
       ],
       schede: [
-        { id: '18446744073709551615', nome_personaggio: 'Ada', userid: 'ada01', nome_giocatore: 'Anna',
+        { id: '2147483647', nome_personaggio: 'Ada', userid: 'ada01', nome_giocatore: 'Anna',
           valori: { 1: '0.0000', 2: 'Blu', 3: 'Sì', 4: '0' } },
         { id: '8', nome_personaggio: 'Bruno', userid: 'bruno02', nome_giocatore: 'Paolo', valori: {} },
       ],

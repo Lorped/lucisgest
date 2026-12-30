@@ -64,7 +64,7 @@ try {
 	if ($user['ruolo'] === 'amministratore') {
 		$requestedId = $_POST['id_evento'] ?? null;
 		if (!is_string($requestedId) || !preg_match('/^[0-9]{1,10}$/D', $requestedId)
-			|| (int) $requestedId < 1 || (int) $requestedId > 4294967295) {
+			|| (int) $requestedId < 1 || (int) $requestedId > 2147483647) {
 			$db->rollback();
 			http_response_code(400);
 			exit('Seleziona un evento valido.');
