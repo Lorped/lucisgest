@@ -58,6 +58,11 @@ export class Gestioneutenti {
   protected readonly evento = signal('');
   protected readonly campi = signal<Campo[]>([]);
   protected readonly schede = signal<Scheda[]>([]);
+  protected readonly selectedIds = signal<Set<string>>(new Set());
+  protected readonly allSelected = computed(() =>
+    this.schede().length > 0 && this.schede().every((scheda) => this.selectedIds().has(scheda.id)),
+  );
+  protected readonly displayedColumns = computed(() => ['selezione', ...this.columns()]);
   protected readonly selectedColumns = signal<string[]>(['giocatore']);
   protected readonly selectedFields = computed(() =>
     this.campi().filter((campo) => this.selectedColumns().includes(`campo-${campo.id}`)),
@@ -110,6 +115,7 @@ export class Gestioneutenti {
     this.evento.set('');
     this.campi.set([]);
     this.schede.set([]);
+    this.selectedIds.set(new Set());
     this.selectedColumns.set(['giocatore']);
     this.columns.set(['personaggio', 'userid', 'giocatore']);
     this.reorderMessage.set('');
@@ -137,6 +143,7 @@ export class Gestioneutenti {
       this.evento.set(response.evento);
       this.campi.set(response.campi);
       this.schede.set(response.schede);
+      this.selectedIds.update((ids) => new Set(response.schede.filter((scheda) => ids.has(scheda.id)).map((scheda) => scheda.id)));
       this.nextNumber.set(response.prossimo_numero);
       this.loaded.set(true);
     } catch (error) {
@@ -219,6 +226,45 @@ export class Gestioneutenti {
       );
       return [...visible, ...selected.filter((column) => !visible.includes(column))];
     });
+  }
+
+  protected selectAll(checked: boolean): void {
+    this.selectedIds.set(new Set(checked ? this.schede().map((scheda) => scheda.id) : []));
+  }
+
+  protected selectSheet(id: string, checked: boolean): void {
+    this.selectedIds.update((current) => {
+      const selected = new Set(current);
+      if (checked) selected.add(id);
+      else selected.delete(id);
+      return selected;
+    });
+  }
+
+  protected async deleteSelected(): Promise<void> {
+    const ids = [...this.selectedIds()];
+    if (this.pending() || ids.length === 0 || !window.confirm(
+      `Rimuovere ${ids.length} schede selezionate? Saranno eliminati anche i valori, i messaggi e le scansioni collegati. L'operazione non può essere annullata.`,
+    )) return;
+    this.pending.set(true);
+    this.error.set('');
+    this.message.set('');
+    try {
+      await firstValueFrom(this.http.post('/lucisgest-api/utenti.php', {
+        action: 'delete', ids, ...(this.isAdmin() ? { id_evento: this.selectedEventId() } : {}),
+      }));
+      const deleted = new Set(ids);
+      this.schede.update((schede) => schede.filter((scheda) => !deleted.has(scheda.id)));
+      this.selectedIds.set(new Set());
+      this.message.set('Schede selezionate rimosse.');
+    } catch (error) {
+      this.showError(error);
+      return;
+    } finally {
+      this.pending.set(false);
+    }
+    await this.load();
+    afterNextRender(() => this.pageTitle().nativeElement.focus(), { injector: this.injector });
   }
 
   protected dropColumn(event: CdkDragDrop<string[], string[], string>): void {

@@ -13,6 +13,7 @@ mat-form-field { width: min(100%, 32rem); }
 .table-container { overflow-x: auto; }
 table { width: 100%; }
 th, td { min-width: 10rem; overflow-wrap: anywhere; }
+.selection-cell { min-width: 0; width: 3rem; }
 .column-title { padding: .5rem 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: grab; touch-action: none; user-select: none; }
 .column-title:active { cursor: grabbing; }
 .cdk-drag-preview { background: white; box-shadow: 0 4px 12px #17243b4d; }

@@ -113,6 +113,8 @@
       @if (schede().length === 0) {
         <p>Nessun utente registrato per questo evento.</p>
       } @else {
+        <button matButton="outlined" type="button" (click)="deleteSelected()"
+          [disabled]="pending() || selectedIds().size === 0">Rimuovi selezionati</button>
         <p id="reorder-help">Trascina il titolo di una colonna per riordinarla.</p>
         <p id="keyboard-reorder-help" class="visually-hidden">
           Premi Invio o Spazio per attivare il riordino, usa le frecce sinistra e destra per spostare la colonna,
@@ -130,6 +132,18 @@
           <table #usersTable mat-table [dataSource]="schede()" aria-label="Utenti registrati" aria-describedby="reorder-help"
             cdkDropList cdkDropListOrientation="horizontal" cdkDropListElementContainer="thead tr"
             [cdkDropListData]="columns()" (cdkDropListDropped)="dropColumn($event)">
+            <ng-container matColumnDef="selezione">
+              <th mat-header-cell *matHeaderCellDef scope="col" class="selection-cell">
+                <mat-checkbox aria-label="Seleziona tutte le schede" [checked]="allSelected()"
+                  [indeterminate]="selectedIds().size > 0 && !allSelected()" [disabled]="pending()"
+                  (change)="selectAll($event.checked)" />
+              </th>
+              <td mat-cell *matCellDef="let scheda" class="selection-cell">
+                <mat-checkbox [aria-label]="'Seleziona ' + scheda.nome_personaggio + ' (' + scheda.userid + ')'"
+                  [checked]="selectedIds().has(scheda.id)" [disabled]="pending()"
+                  (change)="selectSheet(scheda.id, $event.checked)" />
+              </td>
+            </ng-container>
             <ng-container matColumnDef="personaggio">
               <th mat-header-cell *matHeaderCellDef scope="col" cdkDrag cdkDragData="personaggio" data-column-id="personaggio">
                 <ng-container [ngTemplateOutlet]="columnHeader" [ngTemplateOutletContext]="{ key: 'personaggio', name: 'Nome personaggio' }" />
@@ -158,8 +172,8 @@
                 <td mat-cell *matCellDef="let scheda">{{ fieldValue(scheda, campo) }}</td>
               </ng-container>
             }
-            <tr mat-header-row *matHeaderRowDef="columns()"></tr>
-            <tr mat-row *matRowDef="let row; columns: columns()"></tr>
+            <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns()"></tr>
           </table>
         </div>
       }

@@ -15,6 +15,12 @@ proteggendo le API gestionali con controlli di sessione e autorizzazione lato
 server. Configurare anche limiti ai tentativi
 di accesso sul server.
 
+Le dipendenze PHP per i QR e Google API usano lo stesso `php/vendor/autoload.php`.
+Per ricreare la directory da distribuire, eseguire `composer install --no-dev
+--optimize-autoloader` nella directory `php`, usando il `composer.lock` del
+progetto. Il server di produzione deve soddisfare i requisiti PHP e delle
+estensioni delle dipendenze installate.
+
 ## Funzionalità implementate
 
 ### Accesso e gestione eventi
@@ -101,6 +107,10 @@ La scelta delle colonne viene ripristinata ai valori iniziali cambiando evento.
 Le colonne visibili possono essere riordinate trascinandone il titolo. Il
 titolo consente anche il riordino da tastiera; l'ordine vale per la
 visualizzazione corrente.
+La colonna di selezione rimane sempre a sinistra; permette di selezionare
+singole schede o tutte. La rimozione richiede conferma ed è atomica: elimina
+anche i valori, i messaggi inviati o indirizzati alle schede, le scansioni e
+i relativi completamenti. I messaggi generali dell'evento restano disponibili.
 È possibile creare una scheda compilando il nome del personaggio e tutti i
 campi dell'evento: per gli attributi sì/no si usa una casella di spunta. Il
 server assegna `evX-idY`, dove X è l'evento e Y è il massimo progressivo

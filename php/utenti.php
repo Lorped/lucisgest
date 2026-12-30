@@ -97,6 +97,55 @@ try {
     }
 
     if ($method === 'POST') {
+        if (($input['action'] ?? null) === 'delete') {
+            $ids = $input['ids'] ?? null;
+            if (!is_array($ids) || !array_is_list($ids) || count($ids) === 0) {
+                respond(400, ['error' => 'Selezione non valida']);
+            }
+            foreach ($ids as $id) {
+                if (!is_string($id) || !preg_match('/^[1-9][0-9]{0,19}$/D', $id)
+                    || (strlen($id) === 20 && strcmp($id, '18446744073709551615') > 0)) {
+                    respond(400, ['error' => 'Selezione non valida']);
+                }
+            }
+            if (count(array_unique($ids)) !== count($ids)) respond(400, ['error' => 'Selezione non valida']);
+            $db->begin_transaction();
+            $inTransaction = true;
+            if ($isAdmin) {
+                $statement = $db->prepare('SELECT id_evento FROM evento WHERE id_evento = ? FOR UPDATE');
+                $statement->bind_param('i', $eventId);
+            } else {
+                $statement = $db->prepare('SELECT id_evento FROM evento WHERE id_evento = ? AND id_gestore = ? FOR UPDATE');
+                $statement->bind_param('ii', $eventId, $_SESSION['user_id']);
+            }
+            $statement->execute();
+            if (!$statement->get_result()->fetch_assoc()) rejectWrite($db, 403, 'Evento non autorizzato');
+
+            $check = $db->prepare('SELECT id_scheda FROM scheda
+                WHERE id_scheda = CAST(? AS UNSIGNED) AND id_evento = ? FOR UPDATE');
+            foreach ($ids as $id) {
+                $check->bind_param('si', $id, $eventId);
+                $check->execute();
+                if (!$check->get_result()->fetch_assoc()) {
+                    rejectWrite($db, 409, 'Una scheda selezionata non è più disponibile per questo evento');
+                }
+            }
+            $messages = $db->prepare('DELETE FROM messaggi WHERE id_scheda = CAST(? AS UNSIGNED)
+                OR (id_evento = ? AND destinatario > 0 AND CAST(destinatario AS UNSIGNED) = CAST(? AS UNSIGNED))');
+            $values = $db->prepare('DELETE FROM valore_scheda WHERE id_scheda = CAST(? AS UNSIGNED) AND id_evento = ?');
+            $sheets = $db->prepare('DELETE FROM scheda WHERE id_scheda = CAST(? AS UNSIGNED) AND id_evento = ?');
+            foreach ($ids as $id) {
+                $messages->bind_param('sis', $id, $eventId, $id);
+                $messages->execute();
+                $values->bind_param('si', $id, $eventId);
+                $values->execute();
+                $sheets->bind_param('si', $id, $eventId);
+                $sheets->execute();
+            }
+            $db->commit();
+            $inTransaction = false;
+            respond(200, ['ok' => true]);
+        }
         $personaggio = $input['nome_personaggio'] ?? null;
         $giocatore = $input['nome_giocatore'] ?? null;
         $valori = $input['valori'] ?? null;

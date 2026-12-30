@@ -25,6 +25,87 @@ describe('Gestioneutenti', () => {
 
   afterEach(() => http.verify());
 
+  it('seleziona le schede, chiede conferma e mantiene la selezione in caso di errore', async () => {
+    const fixture = setup('gestore');
+    const schede = [
+      { id: '18446744073709551615', nome_personaggio: 'Ada', userid: 'ada', nome_giocatore: 'Anna', valori: {} },
+      { id: '8', nome_personaggio: 'Bruno', userid: 'bruno', nome_giocatore: 'Paolo', valori: {} },
+    ];
+    http.expectOne('/lucisgest-api/utenti.php').flush({ evento: 'Festival', campi: [], schede, prossimo_numero: 3 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const all = await loader.getHarness(MatCheckboxHarness.with({ selector: 'thead mat-checkbox' }));
+    const rows = await loader.getAllHarnesses(MatCheckboxHarness.with({ selector: 'tbody mat-checkbox' }));
+    const remove = Array.from(root.querySelectorAll('button')).find((button) => button.textContent?.includes('Rimuovi selezionati'))!;
+    expect(remove.disabled).toBe(true);
+    await rows[0].check();
+    expect(await all.isIndeterminate()).toBe(true);
+    expect(remove.disabled).toBe(false);
+    await all.check();
+    expect(await rows[1].isChecked()).toBe(true);
+    await all.uncheck();
+    expect(await rows[0].isChecked()).toBe(false);
+    expect(remove.disabled).toBe(true);
+    await all.check();
+    await rows[1].uncheck();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    remove.click();
+    http.expectNone({ method: 'POST', url: '/lucisgest-api/utenti.php' });
+    remove.click();
+    let request = http.expectOne({ method: 'POST', url: '/lucisgest-api/utenti.php' });
+    expect(request.request.body).toEqual({ action: 'delete', ids: ['18446744073709551615'] });
+    request.flush({ error: 'Scheda non disponibile' }, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('Scheda non disponibile');
+    expect(await rows[0].isChecked()).toBe(true);
+    remove.click();
+    request = http.expectOne({ method: 'POST', url: '/lucisgest-api/utenti.php' });
+    request.flush({ ok: true });
+    await fixture.whenStable();
+    http.expectOne('/lucisgest-api/utenti.php').flush({ evento: 'Festival', campi: [], schede: [schede[1]], prossimo_numero: 3 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(root.querySelector('tbody')?.textContent).toContain('Bruno');
+    expect(remove.disabled).toBe(true);
+    confirm.mockRestore();
+  });
+
+  it('azzera la selezione cambiando evento e invia l’evento amministrativo', async () => {
+    const fixture = setup('amministratore');
+    http.expectOne('/lucisgest-api/eventi.php').flush({ eventi: [{ id: 4, nome: 'Uno' }, { id: 5, nome: 'Due' }] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const eventSelect = await loader.getHarness(MatSelectHarness.with({ selector: 'section mat-select' }));
+    const data = { evento: 'Uno', campi: [], prossimo_numero: 2,
+      schede: [{ id: '7', nome_personaggio: 'Ada', userid: 'ada', nome_giocatore: 'Anna', valori: {} }] };
+    await eventSelect.clickOptions({ text: 'Uno' });
+    http.expectOne('/lucisgest-api/utenti.php?id_evento=4').flush(data);
+    await fixture.whenStable();
+    const first = await loader.getHarness(MatCheckboxHarness.with({ selector: 'tbody mat-checkbox' }));
+    await first.check();
+    await eventSelect.clickOptions({ text: 'Due' });
+    http.expectOne('/lucisgest-api/utenti.php?id_evento=5').flush({ ...data, evento: 'Due' });
+    await fixture.whenStable();
+    const second = await loader.getHarness(MatCheckboxHarness.with({ selector: 'tbody mat-checkbox' }));
+    expect(await second.isChecked()).toBe(false);
+    await second.check();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const root: HTMLElement = fixture.nativeElement;
+    Array.from(root.querySelectorAll('button')).find((button) => button.textContent?.includes('Rimuovi selezionati'))!.click();
+    const request = http.expectOne({ method: 'POST', url: '/lucisgest-api/utenti.php' });
+    expect(request.request.body).toEqual({ action: 'delete', ids: ['7'], id_evento: 5 });
+    request.flush({ ok: true });
+    await fixture.whenStable();
+    http.expectOne('/lucisgest-api/utenti.php?id_evento=5').flush({ ...data, evento: 'Due', schede: [] });
+    await fixture.whenStable();
+    confirm.mockRestore();
+  });
+
   it('mostra le schede del gestore e le colonne selezionate con i valori specifici', async () => {
     const fixture = setup('gestore');
     http.expectOne('/lucisgest-api/utenti.php').flush({
@@ -55,14 +136,14 @@ describe('Gestioneutenti', () => {
     fixture.detectChanges();
     const rows = root.querySelectorAll<HTMLTableRowElement>('tbody tr');
     expect(rows).toHaveLength(2);
-    expect(Array.from(rows[0].cells, (cell) => cell.textContent?.trim()))
+    expect(Array.from(rows[0].cells, (cell) => cell.textContent?.trim()).slice(1))
       .toEqual(['Ada', 'ada01', 'Anna', '0.0000', 'Blu', 'Sì', '0']);
-    expect(Array.from(rows[1].cells, (cell) => cell.textContent?.trim()))
+    expect(Array.from(rows[1].cells, (cell) => cell.textContent?.trim()).slice(1))
       .toEqual(['Bruno', 'bruno02', 'Paolo', '—', '—', 'No', '—']);
     await select.clickOptions({ text: 'Clan' });
     await select.close();
     fixture.detectChanges();
-    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()).slice(1))
       .toEqual(['Ada', 'ada01', 'Anna', '0.0000', 'Sì', '0']);
   });
 
@@ -78,7 +159,10 @@ describe('Gestioneutenti', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    const select = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness);
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const rowCheckbox = await loader.getHarness(MatCheckboxHarness.with({ selector: 'tbody tr:first-child mat-checkbox' }));
+    await rowCheckbox.check();
+    const select = await loader.getHarness(MatSelectHarness);
     await select.clickOptions({ text: 'Forza' });
     await select.close();
     fixture.detectChanges();
@@ -96,8 +180,10 @@ describe('Gestioneutenti', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const rows = root.querySelectorAll<HTMLTableRowElement>('tbody tr');
-    expect(Array.from(rows[0].cells, (cell) => cell.textContent?.trim())).toEqual(['Ada', 'ada01', '3', 'Anna']);
-    expect(Array.from(rows[1].cells, (cell) => cell.textContent?.trim())).toEqual(['Bruno', 'bruno02', '0', 'Paolo']);
+    expect(Array.from(rows[0].cells, (cell) => cell.textContent?.trim()).slice(1)).toEqual(['Ada', 'ada01', '3', 'Anna']);
+    expect(Array.from(rows[1].cells, (cell) => cell.textContent?.trim()).slice(1)).toEqual(['Bruno', 'bruno02', '0', 'Paolo']);
+    expect(rows[0].cells[0].querySelector('mat-checkbox')).not.toBeNull();
+    expect(await rowCheckbox.isChecked()).toBe(true);
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Riordina Forza');
     expect(document.activeElement?.getAttribute('aria-pressed')).toBe('true');
     expect(root.querySelector('[role=status]')?.textContent).toContain('Forza spostata in posizione 3 di 4');
@@ -108,7 +194,7 @@ describe('Gestioneutenti', () => {
     userid.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()).slice(1))
       .toEqual(['ada01', 'Ada', '3', 'Anna']);
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Riordina Userid');
     document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -118,12 +204,12 @@ describe('Gestioneutenti', () => {
     await select.clickOptions({ text: 'Forza' });
     await select.close();
     fixture.detectChanges();
-    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()).slice(1))
       .toEqual(['ada01', 'Ada', 'Anna']);
     await select.clickOptions({ text: 'Forza' });
     await select.close();
     fixture.detectChanges();
-    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()).slice(1))
       .toEqual(['ada01', 'Ada', 'Anna', '3']);
 
     const list = fixture.debugElement.query(By.directive(CdkDropList)).injector.get(CdkDropList);
@@ -136,11 +222,11 @@ describe('Gestioneutenti', () => {
     };
     list.dropped.emit(drop);
     fixture.detectChanges();
-    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()).slice(1))
       .toEqual(['ada01', 'Ada', 'Anna', '3']);
     list.dropped.emit({ ...drop, isPointerOverContainer: true });
     fixture.detectChanges();
-    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()).slice(1))
       .toEqual(['3', 'ada01', 'Ada', 'Anna']);
   });
 
@@ -171,7 +257,7 @@ describe('Gestioneutenti', () => {
     userid.click();
     userid.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     fixture.detectChanges();
-    expect(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells[0].textContent?.trim()).toBe('ada01');
+    expect(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells[1].textContent?.trim()).toBe('ada01');
 
     await eventSelect.clickOptions({ text: 'Due' });
     fixture.detectChanges();
@@ -194,7 +280,7 @@ describe('Gestioneutenti', () => {
     fixture.detectChanges();
     expect(root.querySelector('tbody')?.textContent).toContain('Ada');
     expect(root.querySelector('tbody')?.textContent).not.toContain('3');
-    expect(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells[0].textContent?.trim()).toBe('Ada');
+    expect(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells[1].textContent?.trim()).toBe('Ada');
   });
 
   it('consente di nascondere e ripristinare il nome giocatore anche senza campi personalizzati', async () => {
@@ -207,17 +293,17 @@ describe('Gestioneutenti', () => {
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     const select = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness);
-    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()).slice(1))
       .toEqual(['Ada', 'ada01', 'Anna']);
     await select.clickOptions({ text: 'Nome giocatore' });
     await select.close();
     fixture.detectChanges();
-    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()).slice(1))
       .toEqual(['Ada', 'ada01']);
     await select.clickOptions({ text: 'Nome giocatore' });
     await select.close();
     fixture.detectChanges();
-    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()))
+    expect(Array.from(root.querySelector<HTMLTableRowElement>('tbody tr')!.cells, (cell) => cell.textContent?.trim()).slice(1))
       .toEqual(['Ada', 'ada01', 'Anna']);
   });
 
