@@ -130,12 +130,14 @@ export class Gestionemessaggi {
     this.pending.set(true);
     this.error.set('');
     this.message.set('');
+    let failedNotifications: number;
     try {
-      await firstValueFrom(this.http.post('/lucisgest-api/messaggi.php', {
+      const response = await firstValueFrom(this.http.post<{ notifiche_fallite: number }>('/lucisgest-api/messaggi.php', {
         ...(this.isAdmin() ? { id_evento: this.selectedEventId() } : {}),
         ids: [...this.selectedIds()],
         testo: this.testo.value.trim(),
       }));
+      failedNotifications = response.notifiche_fallite;
     } catch (error) {
       this.showError(error);
       this.pending.set(false);
@@ -143,7 +145,9 @@ export class Gestionemessaggi {
     }
     this.testo.reset();
     this.selectedIds.set(new Set());
-    this.message.set('Messaggio inviato.');
+    this.message.set(failedNotifications > 0
+      ? 'Messaggio salvato, ma alcune notifiche push non sono state inviate.'
+      : 'Messaggio inviato.');
     try {
       const id = this.selectedEventId();
       const params: Record<string, number> = this.isAdmin() && id !== null ? { id_evento: id } : {};

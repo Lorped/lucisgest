@@ -75,7 +75,7 @@ describe('Gestionemessaggi', () => {
     expect(textarea.value).toBe('  Ciao  ');
     root.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     request = http.expectOne({ method: 'POST', url: '/lucisgest-api/messaggi.php' });
-    request.flush({ ok: true }, { status: 201, statusText: 'Created' });
+    request.flush({ ok: true, notifiche_fallite: 0 }, { status: 201, statusText: 'Created' });
     await fixture.whenStable();
     http.expectOne('/lucisgest-api/messaggi.php').flush({ messaggi: messages });
     await fixture.whenStable();
@@ -106,10 +106,13 @@ describe('Gestionemessaggi', () => {
     root.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     const request = http.expectOne({ method: 'POST', url: '/lucisgest-api/messaggi.php' });
     expect(request.request.body).toEqual({ id_evento: 4, ids: ['7', '8'], testo: 'Avviso' });
-    request.flush({ ok: true }, { status: 201, statusText: 'Created' });
+    request.flush({ ok: true, notifiche_fallite: 1 }, { status: 201, statusText: 'Created' });
     await fixture.whenStable();
     http.expectOne('/lucisgest-api/messaggi.php?id_evento=4').flush({ messaggi: messages });
     await fixture.whenStable();
+    fixture.detectChanges();
+    expect(root.querySelector('[role=status]')?.textContent).toContain('alcune notifiche push non sono state inviate');
+    expect(textarea.value).toBe('');
     await (await loader.getHarness(MatCheckboxHarness.with({ selector: 'app-tabella-utenti tbody tr:first-child mat-checkbox' }))).check();
     await eventSelect.clickOptions({ text: 'Due' });
     flushData('?id_evento=5');
@@ -131,7 +134,7 @@ describe('Gestionemessaggi', () => {
     textarea.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     root.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    http.expectOne({ method: 'POST', url: '/lucisgest-api/messaggi.php' }).flush({ ok: true });
+    http.expectOne({ method: 'POST', url: '/lucisgest-api/messaggi.php' }).flush({ ok: true, notifiche_fallite: 0 });
     await fixture.whenStable();
     http.expectOne('/lucisgest-api/messaggi.php').flush({}, { status: 503, statusText: 'Unavailable' });
     await fixture.whenStable();

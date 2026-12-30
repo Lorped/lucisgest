@@ -125,7 +125,18 @@ try {
         }
         $db->commit();
         $inTransaction = false;
-        respond(201, ['ok' => true]);
+        require_once __DIR__ . '/messaggi.inc.php';
+        $failedNotifications = 0;
+        foreach ($ids as $id) {
+            try {
+                if (!master2user((int) $id, $text, $db, $eventId)) $failedNotifications++;
+            } catch (mysqli_sql_exception | RuntimeException | LogicException | JsonException |
+                     Google\Exception | GuzzleHttp\Exception\GuzzleException $error) {
+                $failedNotifications++;
+                error_log('Lucisgest notifica push fallita per scheda ' . $id . ': ' . get_class($error));
+            }
+        }
+        respond(201, ['ok' => true, 'notifiche_fallite' => $failedNotifications]);
     }
 
     $statement = $db->prepare("SELECT CAST(m.id_messaggio AS CHAR) AS id, m.ora, m.testo,

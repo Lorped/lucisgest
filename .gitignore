@@ -45,4 +45,9 @@ __screenshots__/
 Thumbs.db
 
 db2.inc.php
+lucis-d3b3b-firebase-adminsdk-fbsvc-190dfcaf06.json
 tests/
+!php/tests/
+php/tests/*
+!php/tests/messaggi-prepared.test.mjs
+!php/tests/messaggi-api.test.mjs
