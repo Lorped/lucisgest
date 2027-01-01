@@ -19,7 +19,7 @@
       <mat-nav-list>
         @if (auth.isLoggedIn()) {
             @if (auth.user()?.ruolo === 'amministratore') {
-                <a mat-list-item routerLink="/creaevento" (click)="drawer.close()">Creazione eventi</a>
+                <a mat-list-item routerLink="/creaevento" (click)="drawer.close()">Creazione Eventi</a>
             }
           <a mat-list-item routerLink="/gestionecampi" (click)="drawer.close()">Gestione Campi</a>
           <a mat-list-item routerLink="/gestioneutenti" (click)="drawer.close()">Gestione Utenti</a>
