@@ -1,0 +1,12 @@
+ .app-toolbar {
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+.session {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-inline-start: auto;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}

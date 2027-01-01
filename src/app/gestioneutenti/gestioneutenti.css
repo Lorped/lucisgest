@@ -1,5 +1,3 @@
-header { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 1.5rem; background: #244b85; color: white; }
-header a { color: white; }
 main { max-width: 75rem; margin: 2rem auto; padding: 0 1rem; }
 section { margin: 1rem 0; padding: 1.5rem; background: white; border-radius: .75rem; box-shadow: 0 4px 20px #17243b1a; }
 h2 { margin-top: 0; }
@@ -9,4 +7,4 @@ mat-form-field { width: min(100%, 32rem); }
 .create-form h3, .create-form p { margin: 0; }
 .form-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 .error { color: #a31818; }
-a:focus-visible, button:focus-visible, h1:focus-visible { outline: 3px solid #185abc; outline-offset: 3px; }
+button:focus-visible, h1:focus-visible { outline: 3px solid #185abc; outline-offset: 3px; }

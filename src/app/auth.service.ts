@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 export interface AuthUser {
@@ -12,6 +12,7 @@ export interface AuthUser {
 export class AuthService {
   private readonly http = inject(HttpClient);
   readonly user = signal<AuthUser | null>(null);
+  readonly isLoggedIn = computed(() => this.user() !== null);
   readonly error = signal('');
 
   async restoreSession(): Promise<boolean> {

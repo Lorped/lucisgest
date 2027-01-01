@@ -1,10 +1,3 @@
-<header>
-  <strong>LUCISGEST</strong>
-  <div class="session">
-    <span>{{ auth.user()?.userid }}</span>
-    <button type="button" (click)="logout()" [disabled]="pending()">Esci</button>
-  </div>
-</header>
 <main>
   <section class="card" aria-labelledby="menu-title">
     <h1 id="menu-title" #pageTitle tabindex="-1">Benvenuto in Lucisgest</h1>

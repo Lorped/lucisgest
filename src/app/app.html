@@ -1,1 +1,39 @@
-<router-outlet />
+<mat-toolbar class="app-toolbar">
+    <button mat-icon-button type="button" (click)="drawer.toggle()"
+        aria-label="Apri menu di navigazione" aria-controls="navigation-menu"
+        [attr.aria-expanded]="drawer.opened">
+        <mat-icon>menu</mat-icon>
+    </button>
+    <span class="toolbar-title">{{ title }}</span>
+    @if (auth.isLoggedIn()) {
+        <div class="session">
+            <span>{{ auth.user()?.userid }}</span>
+            <button matButton="outlined" type="button" (click)="logout()" [disabled]="pending()">Esci</button>
+        </div>
+    }
+</mat-toolbar>
+
+<mat-drawer-container class="drawer-container">
+  <mat-drawer #drawer id="navigation-menu" mode="over">
+    <nav aria-label="Menu Custode">
+      <mat-nav-list>
+        @if (auth.isLoggedIn()) {
+            @if (auth.user()?.ruolo === 'amministratore') {
+                <a mat-list-item routerLink="/creaevento" (click)="drawer.close()">Creazione eventi</a>
+            }
+          <a mat-list-item routerLink="/gestionecampi" (click)="drawer.close()">Gestione campi</a>
+          <a mat-list-item routerLink="/gestioneutenti" (click)="drawer.close()">Gestione Utenti</a>
+          <a mat-list-item routerLink="/gestionemessaggi" (click)="drawer.close()">Gestione Messaggi</a>
+          <a mat-list-item routerLink="/gestioneoggetti" (click)="drawer.close()">Gestione Oggetti</a>
+          <a mat-list-item routerLink="/prestampa" (click)="drawer.close()">Stampa Oggetti</a>
+          <a mat-list-item routerLink="/gestionepassword" (click)="drawer.close()">Gestione Password</a>
+        } @else {
+          <a mat-list-item routerLink="/login" (click)="drawer.close()">Login</a>
+        }
+      </mat-nav-list>
+    </nav>
+  </mat-drawer>
+  <mat-drawer-content>
+    <router-outlet></router-outlet>
+  </mat-drawer-content>
+</mat-drawer-container>

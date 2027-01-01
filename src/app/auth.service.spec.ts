@@ -18,6 +18,16 @@ describe('AuthService', () => {
 
   afterEach(() => http.verify());
 
+  it('indicates whether a user is logged in', () => {
+    expect(service.isLoggedIn()).toBe(false);
+
+    service.user.set(user);
+    expect(service.isLoggedIn()).toBe(true);
+
+    service.user.set(null);
+    expect(service.isLoggedIn()).toBe(false);
+  });
+
   it('authenticates and retains only the returned user', async () => {
     const result = service.login('gestore', 'password');
     const request = http.expectOne('/lucisgest-api/auth.php');
