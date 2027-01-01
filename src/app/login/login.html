@@ -1,5 +1,6 @@
 <main class="login">
-  <section class="card" aria-labelledby="login-title">
+  <mat-card role="region" aria-labelledby="login-title">
+    <mat-card-content>
     <p class="brand">LUCISGEST</p>
     <h1 id="login-title" #pageTitle tabindex="-1">Accesso gestionale</h1>
     <p>Inserisci le tue credenziali per accedere.</p>
@@ -22,5 +23,6 @@
         {{ pending() ? 'Accesso in corso…' : 'Accedi' }}
       </button>
     </form>
-  </section>
+    </mat-card-content>
+  </mat-card>
 </main>

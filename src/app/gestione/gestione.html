@@ -1,5 +1,6 @@
 <main>
-  <section class="card" aria-labelledby="menu-title">
+  <mat-card role="region" aria-labelledby="menu-title">
+    <mat-card-content>
     <h1 id="menu-title" #pageTitle tabindex="-1">Benvenuto in Lucisgest</h1>
     <p>Seleziona un'operazione gestionale.</p>
     @if (auth.error()) {
@@ -18,5 +19,6 @@
         <li><a routerLink="/gestionepassword">Gestione password </a></li>
       </ul>
     </nav>
-  </section>
+    </mat-card-content>
+  </mat-card>
 </main>

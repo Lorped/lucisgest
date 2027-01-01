@@ -1,6 +1,16 @@
- .app-toolbar {
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.app-toolbar {
+  flex-shrink: 0;
   background: var(--mat-sys-primary-container);
   color: var(--mat-sys-on-primary-container);
+}
+.drawer-container {
+  flex: 1;
+  min-height: 0;
 }
 .session {
   display: flex;
