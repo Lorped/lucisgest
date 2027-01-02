@@ -2,12 +2,13 @@
   <h1 #pageTitle tabindex="-1">Creazione eventi e gestori</h1>
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
-    <button type="button" (click)="load()" [disabled]="pending()">Ricarica eventi</button>
+    <button matButton="outlined" type="button" (click)="load()" [disabled]="pending()">Ricarica eventi</button>
   }
   @if (message()) {
     <p class="success" role="status">{{ message() }}</p>
   }
-  <section aria-labelledby="create-title">
+  <mat-card role="region" aria-labelledby="create-title">
+    <mat-card-content>
     <h2 id="create-title">Nuovo evento</h2>
     <form [formGroup]="form" (ngSubmit)="create()">
       <mat-form-field>
@@ -27,10 +28,12 @@
         </button>
       </mat-form-field>
       <small id="password-help">Massimo 72 byte; alcuni caratteri occupano più di un byte.</small>
-      <button type="submit" [disabled]="form.invalid || pending()">Crea evento</button>
+      <button matButton="outlined" type="submit" [disabled]="form.invalid || pending()">Crea evento</button>
     </form>
-  </section>
-  <section aria-labelledby="events-title">
+    </mat-card-content>
+  </mat-card>
+  <mat-card role="region" aria-labelledby="events-title">
+    <mat-card-content>
     <h2 id="events-title">Eventi</h2>
     @if (!loaded()) {
       <p>Elenco eventi non disponibile.</p>
@@ -45,7 +48,7 @@
               {{ evento.status === 'attivo' ? 'Attivo' : 'On hold' }}
             </mat-slide-toggle>
             @if (evento.status === 'onhold') {
-              <button matButton="outlined" type="button" [disabled]="pending()"
+              <button matButton="outlined" class="error-action" type="button" [disabled]="pending()"
                 [attr.aria-label]="'Cancella evento ' + evento.nome" (click)="requestDelete(evento)">
                 Cancella
               </button>
@@ -70,10 +73,11 @@
             <mat-icon>{{ showResetPassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
           </button>
         </mat-form-field>
-        <button matButton="filled" type="submit" [disabled]="passwordForm.invalid || pending()">Reimposta password</button>
+        <button matButton="outlined" type="submit" [disabled]="passwordForm.invalid || pending()">Reimposta password</button>
       </form>
     }
-  </section>
+    </mat-card-content>
+  </mat-card>
   <dialog #deleteDialog aria-labelledby="delete-title" aria-describedby="delete-description"
     (cancel)="cancelDeleteDialog($event)" (close)="deleteDialogClosed()">
     @if (deleteTarget(); as evento) {
@@ -88,7 +92,7 @@
       </label>
       <div class="delete-actions">
         <button matButton="outlined" type="button" [disabled]="pending()" (click)="cancelDeleteDialog()">Annulla</button>
-        <button matButton="filled" type="button"
+        <button matButton="outlined" class="error-action" type="button"
           [disabled]="pending() || !deleteConfirmed()" (click)="deleteEvent()">Procedi</button>
       </div>
     }

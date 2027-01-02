@@ -1,13 +1,7 @@
 main { max-width: 56rem; margin: 2rem auto; padding: 0 1rem; }
-section { margin: 1rem 0; padding: 1.5rem; background: white; border-radius: .75rem; box-shadow: 0 4px 20px #17243b1a; }
 h2 { margin-top: 0; }
 form { display: grid; gap: .5rem; max-width: 32rem; }
 label { font-weight: bold; margin-top: .5rem; }
-input { width: 100%; padding: .7rem; border: 1px solid #68778b; border-radius: .3rem; font: inherit; }
-button:not([matButton]):not([mat-icon-button]) { justify-self: start; margin-top: .75rem; padding: .8rem; border: 0; border-radius: .3rem; color: white; background: #244b85; cursor: pointer; }
-button[mat-icon-button] { align-self: center; justify-self: center; width: 2.75rem; height: 2.75rem; margin: 0; padding: .5rem; border: 0; border-radius: 50%; color: #17243b; background: transparent; }
-button[mat-icon-button] mat-icon { color: #17243b; }
-button:not([matButton]):not([mat-icon-button]):disabled { background: #5e6f84; cursor: not-allowed; }
 .delete-actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.25rem; }
 dialog { width: min(36rem, calc(100vw - 2rem)); padding: 1.5rem; border: 0; border-radius: .75rem; color: #17243b; box-shadow: 0 1rem 3rem #17243b55; }
 dialog::backdrop { background: #17243b99; }
@@ -18,5 +12,4 @@ ul { padding: 0; list-style: none; }
 li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1rem 0; border-top: 1px solid #d5dce5; }
 .error { color: #a31818; }
 .success { color: #14532d; }
-button:not([matButton]):not([mat-icon-button]):focus-visible, input:focus-visible { outline: 3px solid #185abc; outline-offset: 3px; }
 h1 { margin: .5rem 0; font-size: 1.75rem; }

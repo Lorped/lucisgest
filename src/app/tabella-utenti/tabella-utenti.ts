@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, model, signal, viewChild } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectChange, MatSelectModule } from '@angular/material/select';
@@ -25,7 +26,7 @@ export interface Scheda {
 
 @Component({
   selector: 'app-tabella-utenti',
-  imports: [NgTemplateOutlet, CdkDrag, CdkDragHandle, CdkDropList, MatCheckboxModule,
+  imports: [NgTemplateOutlet, CdkDrag, CdkDragHandle, CdkDropList, MatButtonModule, MatCheckboxModule,
     MatFormFieldModule, MatSelectModule, MatTableModule],
   templateUrl: './tabella-utenti.html',
   styleUrl: './tabella-utenti.css',

@@ -1,4 +1,20 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: Arial, sans-serif; background: #f3f5f8; color: #17243b; }
-button, input { font: inherit; }
-button:focus-visible, input:focus-visible, h1:focus-visible { outline: 3px solid #185abc; outline-offset: 3px; }
+main > mat-card { margin: 1rem 0; }
+.event-selector { width: min(100%, 32rem); }
+.error-action {
+  --mat-button-outlined-label-text-color: var(--mat-sys-error);
+  --mat-button-outlined-outline-color: var(--mat-sys-error);
+  --mat-button-outlined-state-layer-color: var(--mat-sys-error);
+  --mat-button-outlined-ripple-color: var(--mat-sys-error);
+}
+.error-action:hover,
+.error-action:focus-visible,
+.error-action:active {
+  --mat-button-outlined-label-text-color: var(--mat-sys-on-error);
+  --mat-button-outlined-state-layer-color: var(--mat-sys-on-error);
+  --mat-button-outlined-ripple-color: var(--mat-sys-on-error);
+  background-color: var(--mat-sys-error);
+}
+input { font: inherit; }
+input:not([matInput]):focus-visible, h1:focus-visible { outline: 3px solid #185abc; outline-offset: 3px; }

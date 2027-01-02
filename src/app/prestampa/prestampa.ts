@@ -6,7 +6,6 @@ import { MatCheckbox } from '@angular/material/checkbox';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect, MatSelectChange } from '@angular/material/select';
-import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth.service';
 
@@ -28,7 +27,7 @@ interface RigaPrestampa extends Oggetto {
 @Component({
   selector: 'app-prestampa',
   imports: [
-    RouterLink, MatButton, MatCard, MatCardContent, MatCardTitle, MatCheckbox,
+    MatButton, MatCard, MatCardContent, MatCardTitle, MatCheckbox,
     MatFormField, MatLabel, MatInput, MatOption, MatSelect,
   ],
   templateUrl: './prestampa.html',

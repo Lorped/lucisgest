@@ -4,7 +4,7 @@
       <mat-card-title>LUCISGEST</mat-card-title>
     </mat-card-header>
     <mat-card-content>
-    <h1 id="login-title" #pageTitle tabindex="-1">Accesso gestionale</h1>
+    <h1 id="login-title">Accesso gestionale</h1>
     <p>Inserisci le tue credenziali per accedere.</p>
     <form [formGroup]="form" (ngSubmit)="submit()">
       <mat-form-field>
@@ -21,7 +21,7 @@
       @if (auth.error()) {
         <mat-error role="alert">{{ auth.error() }}</mat-error>
       }
-      <button matButton="filled" type="submit" [disabled]="form.invalid || pending()">
+      <button matButton="outlined" type="submit" [disabled]="form.invalid || pending()">
         {{ pending() ? 'Accesso in corso…' : 'Accedi' }}
       </button>
     </form>

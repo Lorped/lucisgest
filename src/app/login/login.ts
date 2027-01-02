@@ -1,4 +1,4 @@
-import { Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -18,15 +18,10 @@ export class Login {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   protected readonly pending = signal(false);
-  private readonly pageTitle = viewChild.required<ElementRef<HTMLHeadingElement>>('pageTitle');
   protected readonly form = new FormGroup({
     userid: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
-
-  constructor() {
-    afterNextRender(() => this.pageTitle().nativeElement.focus());
-  }
 
   protected hide = true;
 

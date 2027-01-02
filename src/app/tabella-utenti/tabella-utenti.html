@@ -19,7 +19,7 @@
   </p>
   <p class="visually-hidden" role="status" aria-atomic="true">{{ reorderMessage() }}</p>
   <ng-template #columnHeader let-key="key" let-name="name">
-    <button type="button" class="column-title" cdkDragHandle
+    <button matButton="outlined" type="button" class="column-title" cdkDragHandle
       [attr.aria-label]="'Riordina ' + name" [attr.aria-pressed]="keyboardColumn() === key"
       aria-describedby="keyboard-reorder-help" (click)="toggleKeyboardReorder(key, $event)"
       (keydown)="handleColumnKey(key, $event)" (blur)="endKeyboardReorder(key)"

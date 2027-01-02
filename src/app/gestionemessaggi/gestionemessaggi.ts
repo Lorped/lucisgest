@@ -2,12 +2,12 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectChange, MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
-import { RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { AuthService } from '../auth.service';
 import { Campo, Scheda, TabellaUtenti } from '../tabella-utenti/tabella-utenti';
@@ -27,7 +27,7 @@ interface Messaggio {
 
 @Component({
   selector: 'app-gestionemessaggi',
-  imports: [RouterLink, ReactiveFormsModule, TabellaUtenti, MatButtonModule, MatExpansionModule,
+  imports: [ReactiveFormsModule, TabellaUtenti, MatButtonModule, MatCardModule, MatExpansionModule,
     MatFormFieldModule, MatInputModule, MatSelectModule, MatTableModule],
   templateUrl: './gestionemessaggi.html',
   styleUrl: './gestionemessaggi.css',

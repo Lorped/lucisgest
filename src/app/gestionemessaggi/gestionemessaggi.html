@@ -1,13 +1,14 @@
 <main>
   <h1 #pageTitle tabindex="-1">Gestione messaggi</h1>
   @if (isAdmin()) {
-    <section aria-labelledby="event-title">
+    <mat-card role="region" aria-labelledby="event-title">
+      <mat-card-content>
       <h2 id="event-title">Seleziona evento</h2>
       @if (eventsLoaded()) {
         @if (eventi().length === 0) {
           <p>Nessun evento disponibile.</p>
         } @else {
-          <mat-form-field>
+          <mat-form-field class="event-selector">
             <mat-label>Evento</mat-label>
             <mat-select [value]="selectedEventId()" [disabled]="pending()" (selectionChange)="changeEvent($event)">
               @for (evento of eventi(); track evento.id) {
@@ -17,7 +18,8 @@
           </mat-form-field>
         }
       }
-    </section>
+      </mat-card-content>
+    </mat-card>
   }
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
@@ -31,7 +33,8 @@
     <p role="status">{{ message() }}</p>
   }
   @if (loaded()) {
-    <section aria-labelledby="messages-title">
+    <mat-card role="region" aria-labelledby="messages-title">
+      <mat-card-content>
       <h2 id="messages-title">Messaggi dell'evento {{ evento() }}</h2>
       <mat-expansion-panel>
         <mat-expansion-panel-header>
@@ -45,7 +48,7 @@
             <mat-hint>Massimo 2048 caratteri.</mat-hint>
             <mat-error>Inserisci un messaggio di massimo 2048 caratteri.</mat-error>
           </mat-form-field>
-          <button matButton="filled" type="submit"
+          <button matButton="outlined" type="submit"
             [disabled]="pending() || selectedIds().size === 0 || testo.invalid">Invia messaggio</button>
         </form>
       </mat-expansion-panel>
@@ -75,6 +78,7 @@
           </table>
         </div>
       }
-    </section>
+      </mat-card-content>
+    </mat-card>
   }
 </main>

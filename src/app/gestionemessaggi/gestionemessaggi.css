@@ -1,5 +1,4 @@
 main { max-width: 75rem; margin: 2rem auto; padding: 0 1rem; }
-section { margin: 1rem 0; padding: 1.5rem; background: white; border-radius: .75rem; box-shadow: 0 4px 20px #17243b1a; }
 h2 { margin-top: 0; }
 mat-form-field { width: min(100%, 32rem); }
 form { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; margin-top: 1.5rem; }
@@ -9,4 +8,3 @@ table { width: 100%; }
 th, td { min-width: 9rem; overflow-wrap: anywhere; }
 .message-text { min-width: 18rem; white-space: pre-wrap; }
 .error { color: #a31818; }
-button:focus-visible, h1:focus-visible { outline: 3px solid #185abc; outline-offset: 3px; }

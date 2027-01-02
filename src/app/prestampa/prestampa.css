@@ -1,11 +1,9 @@
 main { max-width: 75rem; margin: 2rem auto; padding: 0 1rem; }
 mat-card { margin: 1rem 0; padding: 1rem; }
 mat-card-title { margin: 0 1rem .5rem; }
-.evento { width: min(100%, 32rem); }
 .table-container { overflow-x: auto; margin-top: 1rem; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 th, td { padding: .5rem; border-bottom: 1px solid #b8c2cf; vertical-align: middle; overflow-wrap: anywhere; }
 th { color: #7d1717; }
 .quantita { width: 8rem; }
 .error { color: #a31818; }
-h1:focus-visible { outline: 3px solid #185abc; outline-offset: 3px; }

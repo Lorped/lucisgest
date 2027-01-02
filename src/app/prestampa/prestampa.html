@@ -1,14 +1,14 @@
 <main>
   <h1 #pageTitle tabindex="-1">Selezione oggetti per la stampa</h1>
   @if (isAdmin()) {
-    <mat-card>
+    <mat-card role="region" aria-labelledby="event-title">
       <mat-card-content>
-        <h2>Seleziona evento</h2>
+        <h2 id="event-title">Seleziona evento</h2>
         @if (eventiCaricati()) {
           @if (eventi().length === 0) {
             <p>Nessun evento disponibile.</p>
           } @else {
-            <mat-form-field class="evento">
+            <mat-form-field class="event-selector">
               <mat-label>Evento</mat-label>
               <mat-select [value]="eventoSelezionato()" [disabled]="caricamento()"
                 (selectionChange)="cambiaEvento($event)">
@@ -28,9 +28,9 @@
   @if (errore()) {
     <p class="error" role="alert">{{ errore() }}</p>
     @if (isAdmin() && !eventiCaricati()) {
-      <button mat-button type="button" (click)="caricaEventi()" [disabled]="caricamento()">Ricarica eventi</button>
+      <button matButton="outlined" type="button" (click)="caricaEventi()" [disabled]="caricamento()">Ricarica eventi</button>
     } @else {
-      <button mat-button type="button" (click)="caricaOggetti()" [disabled]="caricamento()">Ricarica oggetti</button>
+      <button matButton="outlined" type="button" (click)="caricaOggetti()" [disabled]="caricamento()">Ricarica oggetti</button>
     }
   }
   @if (caricati()) {
@@ -46,7 +46,7 @@
               <input type="hidden" name="id_evento" [value]="eventoSelezionato()">
             }
             <p>Seleziona gli oggetti e indica una quantità da 1 a 10 per ciascuno.</p>
-            <button mat-flat-button type="submit" [disabled]="!validi() || caricamento()">
+            <button matButton="outlined" type="submit" [disabled]="!validi() || caricamento()">
               Stampa oggetti
             </button>
             @if (selezionati().length > 0 && !validi()) {

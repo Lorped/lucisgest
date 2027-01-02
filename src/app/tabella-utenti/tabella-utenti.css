@@ -5,7 +5,6 @@ th, td { min-width: 10rem; overflow-wrap: anywhere; }
 .selection-cell { min-width: 0; width: 3rem; }
 .column-title { padding: .5rem 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: grab; touch-action: none; user-select: none; }
 .column-title:active { cursor: grabbing; }
-.column-title:focus-visible { outline: 3px solid #185abc; outline-offset: 3px; }
 .cdk-drag-preview { background: white; box-shadow: 0 4px 12px #17243b4d; }
 .cdk-drag-placeholder { opacity: .2; }
 .cdk-drag-animating, .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) { transition: transform 200ms ease; }

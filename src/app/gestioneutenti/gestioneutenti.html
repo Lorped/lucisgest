@@ -1,13 +1,14 @@
 <main>
   <h1 #pageTitle tabindex="-1">Gestione utenti</h1>
   @if (isAdmin()) {
-    <section aria-labelledby="event-title">
+    <mat-card role="region" aria-labelledby="event-title">
+      <mat-card-content>
       <h2 id="event-title">Seleziona evento</h2>
       @if (eventsLoaded()) {
         @if (eventi().length === 0) {
           <p>Nessun evento disponibile.</p>
         } @else {
-          <mat-form-field>
+          <mat-form-field class="event-selector">
             <mat-label>Evento</mat-label>
             <mat-select [value]="selectedEventId()" [disabled]="pending() || creating()" (selectionChange)="changeEvent($event)">
               @for (evento of eventi(); track evento.id) {
@@ -20,7 +21,8 @@
           </mat-form-field>
         }
       }
-    </section>
+      </mat-card-content>
+    </mat-card>
   }
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
@@ -31,13 +33,14 @@
     }
   }
   @if (loaded()) {
-    <section aria-labelledby="users-title">
+    <mat-card role="region" aria-labelledby="users-title">
+      <mat-card-content>
       <h2 id="users-title">Utenti dell'evento {{ evento() }}</h2>
       @if (message()) {
         <p role="status">{{ message() }}</p>
       }
       @if (!creating()) {
-        <button #addButton matButton="filled" type="button" (click)="startCreate()" [disabled]="pending()">Aggiungi scheda</button>
+        <button #addButton matButton="outlined" type="button" (click)="startCreate()" [disabled]="pending()">Aggiungi scheda</button>
       } @else {
         <form [formGroup]="form" (ngSubmit)="create()" class="create-form">
           <h3>Nuova scheda</h3>
@@ -91,15 +94,16 @@
             }
           </div>
           <div class="form-actions">
-            <button matButton="filled" type="submit" [disabled]="pending()">Salva scheda</button>
+            <button matButton="outlined" type="submit" [disabled]="pending()">Salva scheda</button>
             <button matButton="outlined" type="button" (click)="cancelCreate()" [disabled]="pending()">Annulla</button>
           </div>
         </form>
       }
       <app-tabella-utenti [campi]="campi()" [schede]="schede()" [pending]="pending()" [(selectedIds)]="selectedIds">
-        <button table-actions matButton="outlined" type="button" (click)="deleteSelected()"
+        <button table-actions matButton="outlined" class="error-action" type="button" (click)="deleteSelected()"
           [disabled]="pending() || selectedIds().size === 0">Rimuovi selezionati</button>
       </app-tabella-utenti>
-    </section>
+      </mat-card-content>
+    </mat-card>
   }
 </main>

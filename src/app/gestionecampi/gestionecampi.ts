@@ -3,7 +3,11 @@ import { DOCUMENT } from '@angular/common';
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectChange, MatSelectModule } from '@angular/material/select';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth.service';
 
@@ -96,7 +100,7 @@ function optionControl(option?: Opzione) {
 
 @Component({
   selector: 'app-gestionecampi',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './gestionecampi.html',
   styleUrl: './gestionecampi.css',
 })
@@ -162,7 +166,7 @@ export class Gestionecampi {
     this.error.set('');
     try {
       const response = await firstValueFrom(this.http.get<{ eventi: Evento[] }>('/lucisgest-api/eventi.php'));
-      this.eventi.set(response.eventi);
+      this.eventi.set(response.eventi.map((evento) => ({ ...evento, id: Number(evento.id) })));
       this.eventsLoaded.set(true);
     } catch (error) {
       this.showError(error);
@@ -171,16 +175,10 @@ export class Gestionecampi {
     }
   }
 
-  protected changeEvent(event: Event): void {
-    const select = event.target;
-    if (!(select instanceof HTMLSelectElement)) return;
-    if (this.pending() || this.hasPendingChanges()) {
-      select.value = String(this.selectedEventId() ?? '');
-      return;
-    }
-    const id = select.value === '' ? null : Number(select.value);
-    if (id !== null && !this.eventi().some((item) => Number(item.id) === id)) {
-      select.value = String(this.selectedEventId() ?? '');
+  protected changeEvent(event: MatSelectChange): void {
+    const id: number | null = event.value;
+    if (this.pending() || this.hasPendingChanges()) return;
+    if (id !== null && !this.eventi().some((item) => item.id === id)) {
       this.error.set('Evento non valido.');
       return;
     }

@@ -1,30 +1,33 @@
 <main>
   <h1 #pageTitle tabindex="-1">Gestione campi</h1>
   @if (isAdmin()) {
-    <section aria-labelledby="event-title">
+    <mat-card role="region" aria-labelledby="event-title">
+      <mat-card-content>
       <h2 id="event-title">Seleziona evento</h2>
       @if (eventsLoaded()) {
         @if (eventi().length === 0) {
           <p>Nessun evento disponibile.</p>
         } @else {
-          <label for="selected-event">Evento</label>
-          <select id="selected-event" [value]="selectedEventId() ?? ''" (change)="changeEvent($event)"
-            [disabled]="pending() || hasPendingChanges()" aria-describedby="event-help">
-            <option value="">Seleziona un evento</option>
+          <mat-form-field class="event-selector">
+            <mat-label>Evento</mat-label>
+            <mat-select [value]="selectedEventId()" [disabled]="pending() || hasPendingChanges()"
+              (selectionChange)="changeEvent($event)" aria-describedby="event-help">
             @for (item of eventi(); track item.id) {
-              <option [value]="item.id">{{ item.nome }}</option>
+              <mat-option [value]="item.id">{{ item.nome }}</mat-option>
             }
-          </select>
-          <small id="event-help" aria-live="polite">
+            </mat-select>
+            <mat-hint id="event-help" aria-live="polite">
             @if (hasPendingChanges()) {
               Salva o annulla tutte le modifiche prima di cambiare evento.
             } @else {
               Seleziona un evento per gestirne i campi.
             }
-          </small>
+            </mat-hint>
+          </mat-form-field>
         }
       }
-    </section>
+      </mat-card-content>
+    </mat-card>
   }
   @if (evento()) {
     <p>Evento: <strong>{{ evento() }}</strong></p>
@@ -32,9 +35,9 @@
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
     @if (isAdmin() && !eventsLoaded()) {
-      <button type="button" (click)="loadEvents()" [disabled]="pending()">Ricarica eventi</button>
+      <button matButton="outlined" type="button" (click)="loadEvents()" [disabled]="pending()">Ricarica eventi</button>
     } @else if (!isAdmin() || selectedEventId() !== null) {
-      <button type="button" (click)="load()" [disabled]="pending()">Ricarica campi</button>
+      <button matButton="outlined" type="button" (click)="load()" [disabled]="pending()">Ricarica campi</button>
     }
   }
   @if (message()) {
@@ -44,47 +47,62 @@
     @if (bloccato()) {
       <p>La configurazione dei campi è bloccata: non puoi aggiungere nuovi campi.</p>
     } @else {
-      <section aria-labelledby="create-title">
+      <mat-card role="region" aria-labelledby="create-title">
+        <mat-card-content>
         <h2 id="create-title">Nuovo campo</h2>
         <form [formGroup]="form" (ngSubmit)="create()">
           <fieldset class="create-fields" [disabled]="pending()" aria-labelledby="create-title">
-          <label for="nome">Nome del campo</label>
-          <input id="nome" formControlName="nome" maxlength="100" required>
-          <label for="tipo">Tipo</label>
-          <select id="tipo" formControlName="tipo">
-            <option value="N">Numerico</option>
-            <option value="O">Numerico opzionale</option>
-            <option value="L">Lista</option>
-            <option value="A">Attributo (sì/no)</option>
-          </select>
+          <mat-form-field>
+            <mat-label>Nome del campo</mat-label>
+            <input matInput id="nome" formControlName="nome" maxlength="100" required>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Tipo</mat-label>
+            <mat-select id="tipo" formControlName="tipo">
+              <mat-option value="N">Numerico</mat-option>
+              <mat-option value="O">Numerico opzionale</mat-option>
+              <mat-option value="L">Lista</mat-option>
+              <mat-option value="A">Attributo (sì/no)</mat-option>
+            </mat-select>
+          </mat-form-field>
           @if (tipo() === 'N') {
-            <label for="minimo">Valore minimo</label>
-            <input id="minimo" formControlName="minimo" inputmode="numeric" aria-required="true" aria-describedby="limiti-help">
-            <label for="massimo">Valore massimo</label>
-            <input id="massimo" formControlName="massimo" inputmode="numeric" aria-required="true" aria-describedby="limiti-help">
+            <mat-form-field>
+              <mat-label>Valore minimo</mat-label>
+              <input matInput id="minimo" formControlName="minimo" inputmode="numeric" aria-required="true" aria-describedby="limiti-help">
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Valore massimo</mat-label>
+              <input matInput id="massimo" formControlName="massimo" inputmode="numeric" aria-required="true" aria-describedby="limiti-help">
+            </mat-form-field>
             <small id="limiti-help">Inserisci numeri interi da 0 a 2147483647. Il minimo deve essere inferiore al massimo.</small>
           } @else if (tipo() === 'O') {
             <p>Valore minimo: 0</p>
-            <label for="massimo">Valore massimo</label>
-            <input id="massimo" formControlName="massimo" inputmode="numeric" aria-required="true"
-              aria-describedby="limiti-opzionali-help">
+            <mat-form-field>
+              <mat-label>Valore massimo</mat-label>
+              <input matInput id="massimo" formControlName="massimo" inputmode="numeric" aria-required="true"
+                aria-describedby="limiti-opzionali-help">
+            </mat-form-field>
             <small id="limiti-opzionali-help">Inserisci un numero intero da 1 a 2147483647. Il valore del campo può essere lasciato vuoto.</small>
           } @else if (tipo() === 'L') {
-            <label for="opzioni">Valori della lista</label>
-            <textarea id="opzioni" formControlName="opzioni" rows="5" aria-required="true" aria-describedby="opzioni-help"></textarea>
+            <mat-form-field>
+              <mat-label>Valori della lista</mat-label>
+              <textarea matInput id="opzioni" formControlName="opzioni" rows="5" aria-required="true" aria-describedby="opzioni-help"></textarea>
+            </mat-form-field>
             <small id="opzioni-help">Inserisci un valore per riga, senza righe vuote (massimo 150 caratteri per valore).</small>
           } @else {
             <p>L'attributo comparirà sulla scheda solo se impostato su sì.</p>
           }
-          <button type="submit" [disabled]="form.invalid || pending()">Crea campo</button>
+          <button matButton="outlined" type="submit" [disabled]="form.invalid || pending()">Crea campo</button>
           @if (createHasChanges()) {
-            <button type="button" (click)="cancelCreate()">Annulla inserimento</button>
+            <button matButton="outlined" type="button" (click)="cancelCreate()">Annulla inserimento</button>
           }
           </fieldset>
         </form>
-      </section>
+        </mat-card-content>
+      </mat-card>
     }
-    <section aria-labelledby="fields-title">
+    <mat-card role="region" aria-labelledby="fields-title">
+      <mat-card-content>
       <h2 id="fields-title" tabindex="-1">Campi dell'evento</h2>
       @if (campi().length === 0) {
         <p>Nessun campo definito.</p>
@@ -103,9 +121,9 @@
                   }
                 </div>
                 <div class="actions">
-                  <button type="button" [id]="'edit-' + campo.id" [disabled]="pending() || (isAdmin() && editHasChanges())"
+                  <button matButton="outlined" type="button" [id]="'edit-' + campo.id" [disabled]="pending() || (isAdmin() && editHasChanges())"
                     [attr.aria-label]="'Modifica ' + campo.nome" (click)="startEdit(campo)">Modifica</button>
-                  <button type="button" [disabled]="pending()"
+                  <button matButton="outlined" class="error-action" type="button" [disabled]="pending()"
                     [attr.aria-label]="'Elimina ' + campo.nome" (click)="remove(campo)">Elimina</button>
                 </div>
               </div>
@@ -113,31 +131,41 @@
                 <form [formGroup]="editForm" (ngSubmit)="update()" [attr.aria-label]="'Modifica ' + campo.nome">
                   <fieldset [disabled]="pending()">
                     <legend>Modifica {{ campo.nome }}</legend>
-                    <label [for]="'edit-nome-' + campo.id">Nome del campo</label>
-                    <input #editName [id]="'edit-nome-' + campo.id" formControlName="nome" maxlength="100" required>
+                    <mat-form-field>
+                      <mat-label>Nome del campo</mat-label>
+                      <input #editName matInput [id]="'edit-nome-' + campo.id" formControlName="nome" maxlength="100" required>
+                    </mat-form-field>
                     @if (campo.tipo === 'N') {
-                      <label [for]="'edit-minimo-' + campo.id">Valore minimo</label>
-                      <input [id]="'edit-minimo-' + campo.id" formControlName="minimo" inputmode="numeric"
-                        aria-required="true" [attr.aria-describedby]="'edit-limiti-help-' + campo.id">
-                      <label [for]="'edit-massimo-' + campo.id">Valore massimo</label>
-                      <input [id]="'edit-massimo-' + campo.id" formControlName="massimo" inputmode="numeric"
-                        aria-required="true" [attr.aria-describedby]="'edit-limiti-help-' + campo.id">
+                      <mat-form-field>
+                        <mat-label>Valore minimo</mat-label>
+                        <input matInput [id]="'edit-minimo-' + campo.id" formControlName="minimo" inputmode="numeric"
+                          aria-required="true" [attr.aria-describedby]="'edit-limiti-help-' + campo.id">
+                      </mat-form-field>
+                      <mat-form-field>
+                        <mat-label>Valore massimo</mat-label>
+                        <input matInput [id]="'edit-massimo-' + campo.id" formControlName="massimo" inputmode="numeric"
+                          aria-required="true" [attr.aria-describedby]="'edit-limiti-help-' + campo.id">
+                      </mat-form-field>
                       <small [id]="'edit-limiti-help-' + campo.id">Inserisci numeri interi da 0 a 2147483647. Il minimo deve essere inferiore al massimo.</small>
                     } @else if (campo.tipo === 'O') {
                       <p>Valore minimo: 0</p>
-                      <label [for]="'edit-massimo-' + campo.id">Valore massimo</label>
-                      <input [id]="'edit-massimo-' + campo.id" formControlName="massimo" inputmode="numeric"
-                        aria-required="true" [attr.aria-describedby]="'edit-limiti-help-' + campo.id">
+                      <mat-form-field>
+                        <mat-label>Valore massimo</mat-label>
+                        <input matInput [id]="'edit-massimo-' + campo.id" formControlName="massimo" inputmode="numeric"
+                          aria-required="true" [attr.aria-describedby]="'edit-limiti-help-' + campo.id">
+                      </mat-form-field>
                       <small [id]="'edit-limiti-help-' + campo.id">Inserisci un numero intero da 1 a 2147483647. Il valore del campo può essere lasciato vuoto.</small>
                     } @else if (campo.tipo === 'L') {
                       <div class="edit-options" role="group" [attr.aria-labelledby]="'edit-options-title-' + campo.id">
                         <strong [id]="'edit-options-title-' + campo.id">Valori della lista</strong>
                         <small>Inserisci almeno un valore, di massimo 150 caratteri. I valori usati nelle schede o negli oggetti non possono essere rimossi.</small>
                         @for (option of editForm.controls.opzioni.controls; track option; let i = $index) {
-                          <label [for]="'edit-option-' + campo.id + '-' + i">Valore {{ i + 1 }}</label>
                           <div class="option-row">
-                            <input [id]="'edit-option-' + campo.id + '-' + i" [formControl]="option.controls.etichetta" maxlength="150" required>
-                            <button type="button" [disabled]="option.controls.utilizzi.value > 0 || option.controls.utilizzi_oggetti.value > 0"
+                            <mat-form-field>
+                              <mat-label>Valore {{ i + 1 }}</mat-label>
+                              <input matInput [id]="'edit-option-' + campo.id + '-' + i" [formControl]="option.controls.etichetta" maxlength="150" required>
+                            </mat-form-field>
+                            <button matButton="outlined" class="error-action" type="button" [disabled]="option.controls.utilizzi.value > 0 || option.controls.utilizzi_oggetti.value > 0"
                               [attr.aria-label]="'Rimuovi valore ' + (i + 1)" (click)="removeOption(campo, i)">Rimuovi</button>
                           </div>
                           @if (option.controls.utilizzi.value > 0) {
@@ -147,12 +175,12 @@
                             <small>Opzioni degli oggetti che utilizzano questo valore: {{ option.controls.utilizzi_oggetti.value }}.</small>
                           }
                         }
-                        <button type="button" [id]="'add-option-' + campo.id" (click)="addOption(campo)">Aggiungi valore</button>
+                        <button matButton="outlined" type="button" [id]="'add-option-' + campo.id" (click)="addOption(campo)">Aggiungi valore</button>
                       </div>
                     }
                     <div class="actions">
-                      <button type="submit" [disabled]="editForm.invalid || pending()">Salva modifiche</button>
-                      <button type="button" (click)="cancelEdit()">Annulla</button>
+                      <button matButton="outlined" type="submit" [disabled]="editForm.invalid || pending()">Salva modifiche</button>
+                      <button matButton="outlined" type="button" (click)="cancelEdit()">Annulla</button>
                     </div>
                   </fieldset>
                 </form>
@@ -161,6 +189,7 @@
           }
         </ul>
       }
-    </section>
+      </mat-card-content>
+    </mat-card>
   }
 </main>
