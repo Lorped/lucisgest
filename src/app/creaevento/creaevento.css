@@ -19,3 +19,4 @@ li { display: flex; justify-content: space-between; align-items: center; flex-wr
 .error { color: #a31818; }
 .success { color: #14532d; }
 button:not([matButton]):not([mat-icon-button]):focus-visible, input:focus-visible { outline: 3px solid #185abc; outline-offset: 3px; }
+h1 { margin: .5rem 0; font-size: 1.75rem; }

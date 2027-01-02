@@ -1,11 +1,12 @@
 import { Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
-import { MatCard, MatCardContent } from '@angular/material/card';
+import { MatCardModule } from '@angular/material/card';
+import { MatListModule } from '@angular/material/list';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 
 @Component({
   selector: 'app-gestione',
-  imports: [RouterLink, MatCard, MatCardContent],
+  imports: [RouterLink, MatCardModule, MatListModule],
   templateUrl: './gestione.html',
   styleUrl: './gestione.css',
 })

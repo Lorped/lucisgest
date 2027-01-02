@@ -7,17 +7,17 @@
       <p class="error" role="alert">{{ auth.error() }}</p>
     }
     <nav aria-label="Menu gestionale">
-      <ul>
+      <mat-nav-list>
         @if (auth.user()?.ruolo === 'amministratore') {
-          <li><a routerLink="/creaevento">Creazione eventi</a></li>
+          <mat-list-item><a routerLink="/creaevento">Creazione eventi</a></mat-list-item>
         }
-        <li><a routerLink="/gestionecampi">Gestione campi</a></li>
-        <li><a routerLink="/gestioneutenti">Gestione utenti</a></li>
-        <li><a routerLink="/gestionemessaggi">Gestione messaggi</a></li>
-        <li><a routerLink="/gestioneoggetti">Gestione oggetti</a></li>
-        <li><a routerLink="/prestampa">Stampa oggetti</a></li>
-        <li><a routerLink="/gestionepassword">Gestione password </a></li>
-      </ul>
+        <mat-list-item><a routerLink="/gestionecampi">Gestione campi</a></mat-list-item>
+        <mat-list-item><a routerLink="/gestioneutenti">Gestione utenti</a></mat-list-item>
+        <mat-list-item><a routerLink="/gestionemessaggi">Gestione messaggi</a></mat-list-item>
+        <mat-list-item><a routerLink="/gestioneoggetti">Gestione oggetti</a></mat-list-item>
+        <mat-list-item><a routerLink="/prestampa">Stampa oggetti</a></mat-list-item>
+        <mat-list-item><a routerLink="/gestionepassword">Gestione password </a></mat-list-item>
+      </mat-nav-list>
     </nav>
     </mat-card-content>
   </mat-card>
